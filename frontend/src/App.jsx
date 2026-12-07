@@ -1,10 +1,11 @@
-import React, { Suspense, lazy } from "react";
-import { Route, Routes } from "react-router-dom";
+import React, { Suspense, lazy, useEffect } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import Home from "./pages/Home";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import SearchBar from "./components/SearchBar";
+import { applyRouteSeo } from "./utils/seo";
 
 const About = lazy(() => import("./pages/About"));
 const Cart = lazy(() => import("./pages/Cart"));
@@ -27,6 +28,12 @@ const PageFallback = () => (
 );
 
 const App = () => {
+  const location = useLocation();
+
+  useEffect(() => {
+    applyRouteSeo(location.pathname);
+  }, [location.pathname]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F0E5] text-[#211A15]">
       <ToastContainer position="bottom-right" autoClose={3000} hideProgressBar />

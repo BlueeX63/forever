@@ -1,7 +1,11 @@
-import { v2 as cloudinary } from "cloudinary";
+import fs from "fs/promises";
 import { assertSupabase } from "../config/supabase.js";
 import { mapProductRow, serializeSizesWithPrices } from "../utils/mappers.js";
 import { emitStoreEvent } from "../utils/events.js";
+import {
+  uploadImageToSupabase,
+  removeStorageImagesByUrls,
+} from "../utils/storage.js";
 
 // function to add product
 const addProduct = async (req, res) => {
@@ -32,32 +36,17 @@ const addProduct = async (req, res) => {
       (item) => item !== undefined
     );
 
-    const uploadBufferToCloudinary = (image) => {
-      const uploadOpts = {
-        resource_type: "image",
-        folder: "divinekarts",
-        quality: "auto",
-        fetch_format: "auto",
-      };
-      if (image.buffer) {
-        return new Promise((resolve, reject) => {
-          const stream = cloudinary.uploader.upload_stream(
-            uploadOpts,
-            (err, result) => {
-              if (err) reject(err);
-              else resolve(result.secure_url);
-            }
-          );
-          stream.end(image.buffer);
-        });
-      }
-      return cloudinary.uploader
-        .upload(image.path, uploadOpts)
-        .then((result) => result.secure_url);
+    const uploadProductImage = async (image) => {
+      const buffer = image.buffer || (image.path ? await fs.readFile(image.path) : null);
+      return uploadImageToSupabase({
+        buffer,
+        mimetype: image.mimetype || "image/webp",
+        folder: "products",
+      });
     };
 
     let imagesUrl = await Promise.all(
-      images.map((image) => uploadBufferToCloudinary(image))
+      images.map((image) => uploadProductImage(image))
     );
 
     if (imagesUrl.length === 0 && req.body.imageUrls) {
@@ -161,12 +150,21 @@ const listProducts = async (req, res) => {
 const removeProduct = async (req, res) => {
   try {
     const supabase = assertSupabase();
+    const { data: existing } = await supabase
+      .from("products")
+      .select("image")
+      .eq("id", req.body.id)
+      .maybeSingle();
+
     const { error } = await supabase
       .from("products")
       .delete()
       .eq("id", req.body.id);
 
     if (error) throw error;
+    if (existing?.image) {
+      await removeStorageImagesByUrls(existing.image);
+    }
     emitStoreEvent("products_changed", { action: "remove", id: req.body.id });
     res.json({ success: true, message: "Product removed" });
   } catch (error) {

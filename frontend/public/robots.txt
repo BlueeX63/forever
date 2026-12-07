@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /cart
+Disallow: /place-order
+Disallow: /orders
+Disallow: /profile
+Disallow: /wishlist
+Disallow: /verify
+Disallow: /login
+
+Sitemap: /sitemap.xml

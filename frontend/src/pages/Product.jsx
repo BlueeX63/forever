@@ -16,6 +16,7 @@ import { shopContext } from "../context/ShopContext";
 import RelatedProducts from "../components/RelatedProducts";
 import WoodenButton from "../components/ui/WoodenButton";
 import RoyalSelect from "../components/ui/RoyalSelect";
+import { applySeoMeta, setProductJsonLd } from "../utils/seo";
 
 const Product = () => {
   const { productId } = useParams();
@@ -65,6 +66,20 @@ const Product = () => {
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [products, productId, backend_url]);
+
+  useEffect(() => {
+    if (!product) return;
+    const activePrice = getProductPrice(product, selectedSize);
+    applySeoMeta({
+      title: `${product.name} | DivineKarts`,
+      description: String(product.description || "").slice(0, 155),
+      canonicalPath: `/product/${product._id}`,
+      image: product.image?.[0],
+      robots: "index, follow",
+    });
+    setProductJsonLd(product, activePrice);
+    return () => setProductJsonLd(null);
+  }, [product, selectedSize, getProductPrice]);
 
   useEffect(() => {
     const loadReviews = async () => {

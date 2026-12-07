@@ -1,9 +1,9 @@
 import "dotenv/config";
+import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import { v2 as cloudinary } from "cloudinary";
-import connectCloudinary from "../config/Cloudinary.js";
 import { assertSupabase } from "../config/supabase.js";
+import { uploadImageToSupabase } from "../utils/storage.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,19 +11,19 @@ const __dirname = path.dirname(__filename);
 const uploadLocalAsset = async (filename) => {
   const localPath = path.join(__dirname, "..", "assets", "divinekarts", filename);
   try {
-    const res = await cloudinary.uploader.upload(localPath, {
-      resource_type: "image",
-      folder: "divinekarts/heritage",
+    const buffer = await fs.readFile(localPath);
+    return await uploadImageToSupabase({
+      buffer,
+      mimetype: "image/jpeg",
+      folder: "heritage",
     });
-    return res.secure_url;
   } catch (err) {
-    console.warn(`Cloudinary upload fallback for ${filename}:`, err.message);
+    console.warn(`Supabase storage fallback for ${filename}:`, err.message);
     return `http://localhost:${process.env.PORT || 4000}/assets/divinekarts/${filename}`;
   }
 };
 
 const runSeed = async () => {
-  connectCloudinary();
   const supabase = assertSupabase();
 
   console.log("Uploading sacred heritage product images...");

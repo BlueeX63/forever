@@ -439,20 +439,31 @@ export const submitContactMessage = async (req, res) => {
   try {
     const supabase = assertSupabase();
     const { name, email, subject, message } = req.body;
-    if (!name?.trim() || !email?.trim() || !subject?.trim() || !message?.trim()) {
+    const cleanName = String(name || "").trim().slice(0, 100);
+    const cleanEmail = String(email || "").trim().toLowerCase().slice(0, 160);
+    const cleanSubject = String(subject || "").trim().slice(0, 160);
+    const cleanMessage = String(message || "").trim().slice(0, 2000);
+
+    if (!cleanName || !cleanEmail || !cleanSubject || !cleanMessage) {
       return res.json({
         success: false,
         message: "Please fill in all fields",
+      });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.json({
+        success: false,
+        message: "Please enter a valid email address",
       });
     }
 
     const existing = await fetchContactMessages(supabase);
     const entry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: name.trim(),
-      email: email.trim(),
-      subject: subject.trim(),
-      message: message.trim(),
+      name: cleanName,
+      email: cleanEmail,
+      subject: cleanSubject,
+      message: cleanMessage,
       read: false,
       createdAt: Date.now(),
     };
@@ -525,87 +536,6 @@ export const deleteNotifications = async (req, res) => {
       : current.filter((n) => n.id !== id);
     await saveAdminNotifications(supabase, updated);
     res.json({ success: true, notifications: updated });
-  } catch (error) {
-    res.json({ success: false, message: error.message });
-  }
-};
-
-// Contact Messages (Storefront -> Admin)
-export const submitContactMessage = async (req, res) => {
-  try {
-    const supabase = assertSupabase();
-    const { name, email, subject, message } = req.body;
-    if (!name?.trim() || !email?.trim() || !subject?.trim() || !message?.trim()) {
-      return res.json({
-        success: false,
-        message: "Please fill in all fields",
-      });
-    }
-
-    const existing = await fetchContactMessages(supabase);
-    const entry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: name.trim(),
-      email: email.trim(),
-      subject: subject.trim(),
-      message: message.trim(),
-      read: false,
-      createdAt: Date.now(),
-    };
-
-    await saveContactMessages(supabase, [entry, ...existing]);
-    await pushAdminNotification(supabase, {
-      type: "contact_message",
-      orderId: null,
-      title: `New Message from ${entry.name}`,
-      message: `${entry.subject} — ${entry.message.slice(0, 100)}`,
-      meta: { messageId: entry.id, email: entry.email },
-    });
-
-    res.json({
-      success: true,
-      message: "Thank you! Your message has been sent to our team.",
-    });
-  } catch (error) {
-    res.json({ success: false, message: error.message });
-  }
-};
-
-export const listContactMessages = async (req, res) => {
-  try {
-    const supabase = assertSupabase();
-    const messages = await fetchContactMessages(supabase);
-    res.json({ success: true, messages });
-  } catch (error) {
-    res.json({ success: false, message: error.message, messages: [] });
-  }
-};
-
-export const markContactMessagesRead = async (req, res) => {
-  try {
-    const supabase = assertSupabase();
-    const { id, all } = req.body;
-    const current = await fetchContactMessages(supabase);
-    const updated = current.map((m) =>
-      all || m.id === id ? { ...m, read: true } : m
-    );
-    await saveContactMessages(supabase, updated);
-    res.json({ success: true, messages: updated });
-  } catch (error) {
-    res.json({ success: false, message: error.message });
-  }
-};
-
-export const deleteContactMessages = async (req, res) => {
-  try {
-    const supabase = assertSupabase();
-    const { id, clearRead } = req.body;
-    const current = await fetchContactMessages(supabase);
-    const updated = clearRead
-      ? current.filter((m) => !m.read)
-      : current.filter((m) => m.id !== id);
-    await saveContactMessages(supabase, updated);
-    res.json({ success: true, messages: updated });
   } catch (error) {
     res.json({ success: false, message: error.message });
   }
