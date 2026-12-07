@@ -5,14 +5,24 @@ const addToCart = async (req, res) => {
   try {
     const supabase = assertSupabase();
     const { userId, itemId, size } = req.body;
+    if (!itemId || !size) {
+      return res.json({ success: false, message: "Product ID and size are required" });
+    }
 
     const { data: userdata, error: fetchErr } = await supabase
       .from("users")
       .select("cart_data")
       .eq("id", userId)
-      .single();
+      .maybeSingle();
 
     if (fetchErr) throw fetchErr;
+    if (!userdata) {
+      return res.status(401).json({
+        success: false,
+        sessionExpired: true,
+        message: "Account session expired. Please sign in again.",
+      });
+    }
 
     const cartData = structuredClone(userdata?.cart_data || {});
     if (cartData[itemId]) {
@@ -49,9 +59,16 @@ const updateCart = async (req, res) => {
       .from("users")
       .select("cart_data")
       .eq("id", userId)
-      .single();
+      .maybeSingle();
 
     if (fetchErr) throw fetchErr;
+    if (!userdata) {
+      return res.status(401).json({
+        success: false,
+        sessionExpired: true,
+        message: "Account session expired. Please sign in again.",
+      });
+    }
 
     const cartData = structuredClone(userdata?.cart_data || {});
     if (!cartData[itemId]) cartData[itemId] = {};
@@ -87,9 +104,16 @@ const getUserCart = async (req, res) => {
       .from("users")
       .select("cart_data")
       .eq("id", userId)
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!userdata) {
+      return res.status(401).json({
+        success: false,
+        sessionExpired: true,
+        message: "Account session expired. Please sign in again.",
+      });
+    }
     const cartData = userdata?.cart_data || {};
     res.json({ success: true, cartData });
   } catch (error) {

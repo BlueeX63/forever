@@ -23,14 +23,33 @@ const DEFAULT_SETTINGS = {
     "Haveli No. 14, Johari Bazaar Heritage Lane, Jaipur 302003, India",
 };
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const readValidStoredToken = () => {
+  const stored = localStorage.getItem("token") || "";
+  if (!stored) return "";
+  try {
+    const parts = stored.split(".");
+    if (parts.length !== 3) return "";
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (!payload?.id || !UUID_REGEX.test(String(payload.id))) {
+      localStorage.removeItem("token");
+      return "";
+    }
+    return stored;
+  } catch {
+    localStorage.removeItem("token");
+    return "";
+  }
+};
+
 const ShopContextProvider = (props) => {
   const currency = "₹";
   const backend_url =
     import.meta.env.VITE_BACKEND_URL || "http://localhost:4000";
 
-  const [token, setToken] = useState(
-    () => localStorage.getItem("token") || ""
-  );
+  const [token, setToken] = useState(readValidStoredToken);
   const [products, setProducts] = useState(() => {
     try {
       const cached = sessionStorage.getItem("dk_products_cache");
@@ -126,6 +145,19 @@ const ShopContextProvider = (props) => {
     }
   }, [backend_url]);
 
+  const clearStaleSession = useCallback(() => {
+    localStorage.removeItem("token");
+    setToken("");
+    setUserProfile(null);
+  }, []);
+
+  const isSessionError = (error, data) =>
+    error?.response?.status === 401 ||
+    data?.sessionExpired === true ||
+    String(data?.message || error?.response?.data?.message || "").includes(
+      "invalid input syntax for type uuid"
+    );
+
   const getUserCart = useCallback(
     async (activeToken) => {
       if (!activeToken) return;
@@ -137,12 +169,16 @@ const ShopContextProvider = (props) => {
         );
         if (res.data.success) {
           setCartItems(res.data.cartData || {});
+        } else if (isSessionError(null, res.data)) {
+          clearStaleSession();
         }
       } catch (error) {
-        console.log(error);
+        if (isSessionError(error)) {
+          clearStaleSession();
+        }
       }
     },
-    [backend_url]
+    [backend_url, clearStaleSession]
   );
 
   const fetchUserProfile = useCallback(
@@ -165,13 +201,17 @@ const ShopContextProvider = (props) => {
             );
           }
           return res.data.user;
+        } else if (isSessionError(null, res.data)) {
+          clearStaleSession();
         }
       } catch (error) {
-        console.log(error);
+        if (isSessionError(error)) {
+          clearStaleSession();
+        }
       }
       return null;
     },
-    [backend_url, token]
+    [backend_url, token, clearStaleSession]
   );
 
   useEffect(() => {
@@ -254,11 +294,19 @@ const ShopContextProvider = (props) => {
           { headers: { token } }
         );
         if (!res.data.success) {
-          toast.error(res.data.message);
+          if (isSessionError(null, res.data)) {
+            clearStaleSession();
+          } else {
+            toast.error(res.data.message);
+          }
         }
       } catch (error) {
-        console.log(error);
-        toast.error(error.message);
+        if (isSessionError(error)) {
+          clearStaleSession();
+        } else {
+          console.log(error);
+          toast.error(error?.response?.data?.message || error.message);
+        }
       }
     }
   };
@@ -297,10 +345,16 @@ const ShopContextProvider = (props) => {
         );
         if (res.data.success) {
           await getUserCart(token);
+        } else if (isSessionError(null, res.data)) {
+          clearStaleSession();
         }
       } catch (error) {
-        console.log(error);
-        toast.error(error.message);
+        if (isSessionError(error)) {
+          clearStaleSession();
+        } else {
+          console.log(error);
+          toast.error(error?.response?.data?.message || error.message);
+        }
       }
     }
   };
