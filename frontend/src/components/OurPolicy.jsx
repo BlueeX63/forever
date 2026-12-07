@@ -1,25 +1,56 @@
 import React from "react";
-import { assets } from "../assets/frontend_assets/assets";
+import { ShieldCheck, RefreshCw, PackageCheck, Headphones } from "lucide-react";
+
+const PILLARS = [
+  {
+    icon: ShieldCheck,
+    title: "100% Authentic Craft",
+    desc: "Made from real seasoned hardwoods, pure brass, and traditional Indian finishes.",
+  },
+  {
+    icon: PackageCheck,
+    title: "Safe & Insured Delivery",
+    desc: "Extra-cushioned moisture-safe packaging designed for delicate idols and lamps.",
+  },
+  {
+    icon: RefreshCw,
+    title: "7-Day Easy Returns",
+    desc: "Request a hassle-free return or exchange within 7 days right from your My Orders page.",
+  },
+  {
+    icon: Headphones,
+    title: "Friendly Customer Care",
+    desc: "Quick help with sizing, product care, and custom wooden altar orders.",
+  },
+];
 
 const OurPolicy = () => {
   return (
-    <div className="my-20 flex flex-col sm:flex-row items-center justify-around gap-12 sm:gap-2 text-center py-20 text-xs sm:text-sm md:text-base ">
-      <div className="flex flex-col gap-2 items-center justify-between">
-        <img src={assets.exchange_icon} className="w-12 m-auto mb-5"></img>
-        <h3 className="font-semibold text-neutral-900 text-center">Easy Exchange Policy</h3>
-        <p className="text-neutral-600 text-center">We offer hassle free exchange policy</p>
+    <section className="py-16 bg-[#F5F0E5] border-b border-[#C8B394]">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {PILLARS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="border border-[#C8B394] bg-[#F5F0E5] p-6 text-center flex flex-col items-center"
+              >
+                <div className="w-12 h-12 bg-[#38251B] border border-[#AD8A50] flex items-center justify-center mb-4">
+                  <Icon className="w-5 h-5 text-[#AD8A50] stroke-[1.5]" />
+                </div>
+                <h3 className="font-editorial text-xl font-semibold text-[#211A15]">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#694630]">
+                  {item.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <div className="flex flex-col gap-2 items-center justify-between">
-        <img src={assets.quality_icon} className="w-10 m-auto mb-5"></img>
-        <h3 className="font-semibold text-neutral-900 text-center">7 Days Return Policy</h3>
-        <p className="text-neutral-600 text-center">We provide 7 days free return policy</p>
-      </div>
-      <div className="flex flex-col gap-2 items-center justify-between">
-        <img src={assets.support_img} className="w-10 m-auto mb-5"></img>
-        <h3 className="font-semibold text-neutral-900 text-center">Best customer Support</h3>
-        <p className="text-neutral-600 text-center">we provide 24/7 customer support</p>
-      </div>
-    </div>
+    </section>
   );
 };
 

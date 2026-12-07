@@ -1,69 +1,128 @@
 import React from "react";
-import { assets } from "../assets/frontend_assets/assets";
-import NewsLetter from '../components/NewsLetter'
+import { useNavigate } from "react-router-dom";
+import { divineAssets } from "../assets/divinekarts/assets";
+import WoodenButton from "../components/ui/WoodenButton";
+import {
+  RoyalPageHeader,
+  RoyalDivider,
+  BrassRivets,
+} from "../components/ui/DivineCrest";
 
 const About = () => {
+  const navigate = useNavigate();
+
   return (
-    <div>
-      <div className="text-2xl text-center pt-8 border-t">
-        <div className="flex gap-2 pt-8 uppercase items-center justify-center">
-          <h1 className="text-3xl font-semibold text-neutral-400">About</h1>
-          <h1 className="text-3xl font-semibold text-neutral-700">us</h1>
-          <p className="w-8 md:w-11 h-[2.5px] bg-neutral-700"></p>
+    <div className="bg-[#F5F0E5]">
+      <RoyalPageHeader
+        eyebrow="Our Story"
+        title="About"
+        highlight="DivineKarts"
+        subtitle="Handcrafted wooden altars, pure brass lamps, and spiritual decor made by skilled Indian artisans."
+      />
+
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12 py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+            <div className="col-span-2 bg-[#38251B] p-3 border-2 border-[#AD8A50]">
+              <img
+                src={divineAssets.walnutOmAltar}
+                alt="Royal Walnut Carved Om Altar Frame"
+                className="w-full aspect-[4/3] object-cover"
+              />
+            </div>
+            <div className="bg-[#38251B] p-2 border border-[#AD8A50]">
+              <img
+                src={divineAssets.sacredCrossLamp}
+                alt="Sheesham & Cast Brass Sacred Cross Table Lamp"
+                className="w-full aspect-square object-cover"
+              />
+            </div>
+            <div className="bg-[#38251B] p-2 border border-[#AD8A50]">
+              <img
+                src={divineAssets.obsidianOmIncense}
+                alt="Obsidian Carved Om Incense Holder"
+                className="w-full aspect-square object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 space-y-5 text-[15px] leading-relaxed text-[#4A2E22]">
+            <p className="font-crest text-[11px] tracking-[0.24em] uppercase text-[#896447]">
+              Who We Are
+            </p>
+            <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#211A15]">
+              Made by Hand, Built to Last
+            </h2>
+            <p>
+              DivineKarts was created with a simple goal: the spiritual pieces
+              you place in your home temple or meditation corner should be made
+              from real, lasting materials with traditional care.
+            </p>
+            <p>
+              Across Jodhpur, Saharanpur, Moradabad, Jaipur, and Swamimalai, we
+              partner directly with skilled artisan families who work with
+              seasoned Sheesham wood, teak, and pure cast brass—finishing every
+              item by hand with natural beeswax.
+            </p>
+
+            <div className="border-l-2 border-[#AD8A50] pl-6 py-4 wood-grain-walnut text-[#F5F0E5]">
+              <p className="font-editorial text-xl italic">
+                “We craft timeless spiritual decor designed to stay in your
+                family for generations.”
+              </p>
+            </div>
+
+            <div className="pt-4">
+              <WoodenButton
+                variant="primary"
+                size="lg"
+                hanging
+                onClick={() => navigate("/collection")}
+              >
+                Shop Collection
+              </WoodenButton>
+            </div>
+          </div>
+        </div>
+
+        <RoyalDivider className="my-16" />
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            {
+              tag: "Quality",
+              title: "Real Wood & Pure Brass",
+              desc: "Made from seasoned Sheesham, Burma teak, stoneware, and solid brass—never cheap plastic or hollow resin.",
+            },
+            {
+              tag: "Craftsmanship",
+              title: "Handmade in India",
+              desc: "Every piece is inspected in our Jaipur workshop and crafted by experienced Indian woodcarvers and brass workers.",
+            },
+            {
+              tag: "Support",
+              title: "Safe Delivery & Easy Returns",
+              desc: "Protected in heavy cushioned packaging with insured delivery and a simple 7-day return policy.",
+            },
+          ].map((pillar) => (
+            <div
+              key={pillar.title}
+              className="relative wood-grain-walnut text-[#F5F0E5] border-2 border-[#AD8A50] p-8"
+            >
+              <BrassRivets />
+              <p className="font-crest text-[10px] tracking-[0.22em] uppercase text-[#AD8A50] mb-2">
+                {pillar.tag}
+              </p>
+              <h3 className="font-editorial text-2xl font-medium text-[#F5F0E5] mb-3">
+                {pillar.title}
+              </h3>
+              <p className="text-sm leading-relaxed text-[#C8B394]">
+                {pillar.desc}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
-      <div className="my-10 flex flex-col md:flex-row gap-16">
-        <img className="w-full md:max-w-[450px]" src={assets.about_img}></img>
-        <div className="flex flex-col justify-center gap-6 md:w-2/4 text-gray-600">
-          <p>
-            Lorem ipsum dolor sit amet, consectetur adipisicing elit. Amet
-            assumenda rerum exercitationem nostrum ducimus veritatis, ad beatae
-            minima, adipisci ex aperiam unde excepturi quae porro itaque soluta
-            autem consequatur atque expedita provident qui laborum facilis! Nisi
-            nostrum numquam ipsam ex dignissimos at fuga, sit, corporis
-            voluptatibus reprehenderit porro ipsa in. Illo exercitationem sed
-            minus quaerat? Asperiores, corrupti sunt! Tenetur, eos?
-          </p>
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Dicta harum
-            rem aliquam ex ut eaque! Distinctio quas maiores laudantium optio
-            deserunt inventore sit esse accusantium veritatis iusto! Dolorem
-            dolore at laudantium, natus minus impedit labore, quas eaque harum
-            placeat in?
-          </p>
-          <b className="text-gray-800">Our Mission</b>
-          <p>
-            Lorem ipsum, dolor sit amet consectetur adipisicing elit. Explicabo
-            praesentium perspiciatis recusandae. Magnam blanditiis nihil, eum,
-            iure corrupti omnis ut quasi reprehenderit, a sint ea at possimus.
-            Voluptas eius iste pariatur mollitia labore optio praesentium
-            placeat cupiditate aliquid ratione consectetur perferendis,
-            voluptatem hic sint rerum quia at inventore, nobis consequatur?
-          </p>
-        </div>
-      </div>
-      <div className="text-4xl py-4 flex justify-start">
-        <div className="flex gap-2 pt-8 uppercase items-center justify-center">
-          <h1 className="text-3xl font-semibold text-neutral-400">Why</h1>
-          <h1 className="text-3xl font-semibold text-neutral-700">Choose us?</h1>
-          <p className="w-8 md:w-11 h-[2.5px] bg-neutral-700"></p>
-        </div>
-      </div>
-      <div className="flex flex-col md:flex-row text-sm mb-20">
-        <div className="border px-10 md:px-16 py-8 sm:py-20 flex flex-col gap-5">
-          <b>Quality Assurance</b>
-          <p className="text-gray-600">Lorem, ipsum dolor sit amet consectetur adipisicing elit. Ratione pariatur facilis recusandae tempore natus minima?</p>
-        </div>
-        <div className="border px-10 md:px-16 py-8 sm:py-20 flex flex-col gap-5">
-          <b>Convenience</b>
-          <p className="text-gray-600">Lorem, ipsum dolor sit amet consectetur adipisicing elit. Ratione pariatur facilis recusandae tempore natus minima?</p>
-        </div>
-        <div className="border px-10 md:px-16 py-8 sm:py-20 flex flex-col gap-5">
-          <b>Exceptional Customer Service</b>
-          <p className="text-gray-600">Lorem, ipsum dolor sit amet consectetur adipisicing elit. Ratione pariatur facilis recusandae tempore natus minima?</p>
-        </div>
-      </div>
-      <NewsLetter></NewsLetter>
     </div>
   );
 };

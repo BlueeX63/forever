@@ -1,20 +1,24 @@
-import React from 'react'
-import Hero from '../components/Hero'
-import LatestCollection from '../components/LatestCollection'
-import BestSeller from '../components/BestSeller'
-import OurPolicy from '../components/OurPolicy'
-import NewsLetter from '../components/NewsLetter'
+import React from "react";
+import Hero from "../components/Hero";
+import CuratedCollections from "../components/CuratedCollections";
+import LatestCollection from "../components/LatestCollection";
+import BestSeller from "../components/BestSeller";
+import BrandStorySection from "../components/BrandStorySection";
+import TestimonialsSection from "../components/TestimonialsSection";
+import OurPolicy from "../components/OurPolicy";
 
 const Home = () => {
   return (
-    <div>
-        <Hero />
-        <LatestCollection></LatestCollection>
-        <BestSeller></BestSeller>
-        <OurPolicy></OurPolicy>
-        <NewsLetter></NewsLetter>
-    </div>
-  )
-}
+    <main>
+      <Hero />
+      <LatestCollection />
+      <CuratedCollections />
+      <BestSeller />
+      <BrandStorySection />
+      <TestimonialsSection />
+      <OurPolicy />
+    </main>
+  );
+};
 
-export default Home
+export default Home;

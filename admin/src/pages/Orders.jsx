@@ -1,50 +1,56 @@
-import React from "react";
-import { useEffect } from "react";
-import { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { backendUrl, currency } from "../App";
 import { toast } from "react-toastify";
-import { assets } from "../assets/admin_assets/assets";
+import { Package, Search } from "lucide-react";
+import { backendUrl, currency } from "../App";
+import RoyalSelect from "../components/RoyalSelect";
+import { useLiveSync } from "../hooks/useLiveSync";
 
 const Orders = ({ token }) => {
   const [orders, setOrders] = useState([]);
-  const fetchAllOrders = async () => {
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const fetchAllOrders = useCallback(async () => {
     try {
-      if (!token) {
-        return null;
-      }
+      if (!token) return;
       const res = await axios.post(
         backendUrl + "/api/order/list",
         {},
         { headers: { token } }
       );
       if (res.data.success) {
-        setOrders(res.data.orders);
+        setOrders(res.data.orders || []);
       } else {
         toast.error(res.data.message);
       }
     } catch (error) {
-      console.log(error);
+      toast.error(error.message);
+    }
+  }, [token]);
+
+  const statusHandler = async (value, orderId) => {
+    try {
+      const res = await axios.post(
+        backendUrl + "/api/order/status",
+        { orderId, status: value },
+        { headers: { token } }
+      );
+      if (res.data.success) {
+        toast.success("Order status updated");
+        await fetchAllOrders();
+      } else {
+        toast.error(res.data.message);
+      }
+    } catch (error) {
       toast.error(error.message);
     }
   };
 
-  const statusHandler = async (value, orderId) => {
-    const res = await axios.post(backendUrl+'/api/order/status',{orderId, status:value},{headers:{token}})
-    try {
-      if(res.data.success){
-        await fetchAllOrders()
-      }
-    } catch (error) {
-      console.log(error);
-      toast.error(res.data.message);
-    }
-  }
-
   const returnStatusHandler = async (value, orderId) => {
     try {
       const res = await axios.post(
-        backendUrl + '/api/order/return-status',
+        backendUrl + "/api/order/return-status",
         { orderId, returnStatus: value },
         { headers: { token } }
       );
@@ -55,134 +61,207 @@ const Orders = ({ token }) => {
         toast.error(res.data.message);
       }
     } catch (error) {
-      console.log(error);
       toast.error(error.response?.data?.message || error.message);
     }
-  }
+  };
 
   useEffect(() => {
     fetchAllOrders();
-  }, [token]);
+  }, [fetchAllOrders]);
+
+  useLiveSync(
+    {
+      orders_changed: fetchAllOrders,
+      notifications_changed: fetchAllOrders,
+    },
+    fetchAllOrders
+  );
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((o) => {
+      const matchesStatus =
+        statusFilter === "ALL" ||
+        String(o.status).toLowerCase() === statusFilter.toLowerCase();
+      const q = searchTerm.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        String(o._id).toLowerCase().includes(q) ||
+        `${o.address?.firstName || ""} ${o.address?.lastName || ""}`
+          .toLowerCase()
+          .includes(q);
+      return matchesStatus && matchesSearch;
+    });
+  }, [orders, statusFilter, searchTerm]);
 
   return (
-    <div>
-      <h3>Orders page</h3>
-      <div>
-        {orders.map((order, idx) => {
-          return (
-            <div className="grid grid-cols-1 sm:grid-cols-[0.5fr_2fr_1fr] lg:grid-cols-[0.5fr_2fr_1fr_1fr_1fr] gap-3 items-start border-2 border-gray-200 p-5 md:p-8 my-3 md:my-4 text-xs sm:text-sm text-gray-700" key={idx}>
-              <img className="w-12" src={assets.parcel_icon}></img>
-              <div>
-                <div>
-                  {order.items.map((item, idx) => {
-                    if (idx === order.items.length - 1) {
-                      return (
-                        <p key={idx} className="py-0.5">
-                          {item.name} X {item.quantity} <span>{item.size}</span>
-                        </p>
-                      );
-                    } else {
-                      return (
-                        <p key={idx} className="py-0.5">
-                          {item.name} X {item.quantity}{" "}
-                          <span>{item.size},</span>
-                        </p>
-                      );
-                    }
-                  })}
-                </div>
-                <p className="mt-3 mb-2 font-medium">{order.address.firstName + " " + order.address.lastName}</p>
-                <div>
-                  <p>{order.address.street + ","}</p>
-                  <p>
-                    {order.address.city +
-                      ", " +
-                      order.address.state +
-                      ", " +
-                      order.address.country +
-                      ", " +
-                      order.address.zipcode}
-                  </p>
-                </div>
-                <p>{order.address.phone}</p>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#C8B394] pb-4">
+        <div>
+          <p className="font-crest text-[10px] tracking-[0.24em] uppercase text-[#896447]">
+            Fulfillment & Returns
+          </p>
+          <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#211A15] mt-1">
+            Patron <span className="italic text-[#694630]">Orders</span>
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <div className="flex items-center gap-2 bg-[#F5F0E5] border border-[#896447] px-3 py-2">
+            <Search className="w-4 h-4 text-[#896447]" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search order or patron..."
+              className="bg-transparent text-xs outline-none"
+            />
+          </div>
+          <RoyalSelect
+            value={statusFilter}
+            onChange={(val) => setStatusFilter(val)}
+            size="sm"
+            className="min-w-[175px]"
+            options={[
+              { value: "ALL", label: "All Statuses" },
+              { value: "Order Placed", label: "Order Placed" },
+              { value: "Packing", label: "Packing" },
+              { value: "Shipped", label: "Shipped" },
+              { value: "Out for delivery", label: "Out for delivery" },
+              { value: "delivered", label: "Delivered" },
+              { value: "cancelled", label: "Cancelled" },
+              { value: "returned", label: "Returned" },
+            ]}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        {filteredOrders.length === 0 ? (
+          <div className="border border-[#C8B394] bg-[#E9DDC7] p-12 text-center text-sm text-[#694630]">
+            No matching patron orders found.
+          </div>
+        ) : (
+          filteredOrders.map((order) => (
+            <div
+              key={order._id}
+              className="grid grid-cols-1 lg:grid-cols-[0.4fr_2.2fr_1.3fr_0.8fr_1.3fr] gap-5 items-start border border-[#896447] bg-[#F5F0E5] carved-frame p-5 text-xs"
+            >
+              <div className="w-11 h-11 bg-[#38251B] border border-[#AD8A50] flex items-center justify-center shrink-0">
+                <Package className="w-5 h-5 text-[#AD8A50]" />
               </div>
+
               <div>
-                <p className="text-sm sm:text-[15px]">items: {order.items.length}</p>
-                <p className="mt-3">method: {order.paymentMethod}</p>
-                <p>{order.payment ? "done" : "pending"}</p>
+                <p className="font-crest text-[10px] tracking-[0.18em] uppercase text-[#896447] mb-1.5">
+                  Order #{String(order._id).slice(-8).toUpperCase()}
+                </p>
+                <div className="space-y-1 text-[#211A15] font-medium">
+                  {(order.items || []).map((item, idx) => (
+                    <p key={idx}>
+                      {item.name} × {item.quantity}{" "}
+                      <span className="text-[#694630]">({item.size})</span>
+                    </p>
+                  ))}
+                </div>
+                <p className="mt-3 font-semibold text-[#38251B]">
+                  {order.address?.firstName} {order.address?.lastName}
+                </p>
+                <p className="text-[#694630] mt-0.5">
+                  {order.address?.street}, {order.address?.city},{" "}
+                  {order.address?.state}, {order.address?.country} —{" "}
+                  {order.address?.zipcode}
+                </p>
+                <p className="text-[#694630] mt-0.5">{order.address?.phone}</p>
+              </div>
+
+              <div className="space-y-1.5 text-[#4A2E22]">
+                <p>Items: {order.items?.length || 0}</p>
+                <p className="uppercase">Method: {order.paymentMethod}</p>
+                <p>
+                  Payment:{" "}
+                  <span className="font-semibold">
+                    {order.payment ? "Settled" : "Pending"}
+                  </span>
+                </p>
                 <p>Date: {new Date(order.date).toLocaleDateString()}</p>
-                {order.returnStatus && order.returnStatus !== 'none' && (
-                  <div className="mt-2">
-                    <p className="text-xs font-semibold text-orange-600">
+
+                {order.returnStatus && order.returnStatus !== "none" && (
+                  <div className="mt-2 p-2 bg-[#E9DDC7] border border-[#AD8A50]">
+                    <p className="font-semibold text-[#8B6220] uppercase">
                       Return: {order.returnStatus}
                     </p>
                     {order.returnReason && (
-                      <p className="text-xs text-gray-600 mt-1">
+                      <p className="text-[11px] text-[#4A2E22] mt-0.5">
                         Reason: {order.returnReason}
                       </p>
                     )}
                   </div>
                 )}
-                {order.status === 'cancelled' && (
-                  <div className="mt-2">
-                    <p className="text-xs font-semibold text-red-600">
+
+                {order.status === "cancelled" && (
+                  <div className="mt-2 p-2 bg-[#E9DDC7] border border-[#7A2E26]">
+                    <p className="font-semibold text-[#7A2E26] uppercase">
                       Order Cancelled
                     </p>
                     {order.cancelReason && (
-                      <p className="text-xs text-gray-600 mt-1">
+                      <p className="text-[11px] text-[#4A2E22] mt-0.5">
                         Reason: {order.cancelReason}
                       </p>
                     )}
                   </div>
                 )}
-                {order.status === 'returned' && (
-                  <div className="mt-2">
-                    <p className="text-xs font-semibold text-blue-600">
-                      Order Returned
-                    </p>
-                    {order.returnStatus === 'completed' && (
-                      <p className="text-xs text-gray-600 mt-1">
-                        Return Completed
-                      </p>
-                    )}
-                  </div>
-                )}
               </div>
-              <p className="text-sm sm:text-[15px]">
-                {currency} {order.amount}
-              </p>
+
+              <div>
+                <p className="font-editorial text-2xl font-semibold text-[#38251B] tabular-nums">
+                  {currency}
+                  {Number(order.amount).toLocaleString()}
+                </p>
+              </div>
+
               <div className="flex flex-col gap-2">
-                <select 
-                  onChange={(e)=>{statusHandler(e.target.value,order._id)}} 
-                  value={order.status} 
-                  className="p-2 font-semibold"
-                  disabled={order.status === 'delivered' || order.status === 'cancelled' || order.status === 'returned' || (order.returnStatus && order.returnStatus === 'completed')}
-                >
-                  <option value="Order Placed">Order Placed</option>
-                  <option value="Packing">Packing</option>
-                  <option value="Shipped">Shipped</option>
-                  <option value="Out for delivery">Out for delivery</option>
-                  <option value="delivered">delivered</option>
-                  <option value="cancelled">cancelled</option>
-                  <option value="returned">returned</option>
-                </select>
-                {order.returnStatus && order.returnStatus !== 'none' && (
-                  <select 
-                    onChange={(e) => {returnStatusHandler(e.target.value, order._id)}} 
-                    value={order.returnStatus || 'none'} 
-                    className="p-2 font-semibold text-sm border-2 border-orange-300"
-                    disabled={order.returnStatus === 'completed'}
-                  >
-                    <option value="requested">Return Requested</option>
-                    <option value="approved">Approve Return</option>
-                    <option value="rejected">Reject Return</option>
-                    <option value="completed">Return Completed</option>
-                  </select>
+                <RoyalSelect
+                  onChange={(val) => statusHandler(val, order._id)}
+                  value={order.status}
+                  variant="parchment"
+                  size="sm"
+                  className="w-full"
+                  disabled={
+                    order.status === "delivered" ||
+                    order.status === "cancelled" ||
+                    order.status === "returned" ||
+                    order.returnStatus === "completed"
+                  }
+                  options={[
+                    { value: "Order Placed", label: "Order Placed" },
+                    { value: "Packing", label: "Packing" },
+                    { value: "Shipped", label: "Shipped" },
+                    { value: "Out for delivery", label: "Out for delivery" },
+                    { value: "delivered", label: "Delivered" },
+                    { value: "cancelled", label: "Cancelled" },
+                    { value: "returned", label: "Returned" },
+                  ]}
+                />
+
+                {order.returnStatus && order.returnStatus !== "none" && (
+                  <RoyalSelect
+                    onChange={(val) => returnStatusHandler(val, order._id)}
+                    value={order.returnStatus || "none"}
+                    variant="gold"
+                    size="sm"
+                    className="w-full"
+                    disabled={order.returnStatus === "completed"}
+                    options={[
+                      { value: "requested", label: "Return Requested" },
+                      { value: "approved", label: "Approve Return" },
+                      { value: "rejected", label: "Reject Return" },
+                      { value: "completed", label: "Return Completed" },
+                    ]}
+                  />
                 )}
               </div>
             </div>
-          );
-        })}
+          ))
+        )}
       </div>
     </div>
   );

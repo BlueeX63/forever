@@ -1,209 +1,365 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { SlidersHorizontal, X, Search } from "lucide-react";
 import { shopContext } from "../context/ShopContext";
-import { Link } from "react-router-dom";
-import { assets } from "../assets/frontend_assets/assets";
+import ProductCard from "../components/ui/ProductCard";
+import WoodenButton from "../components/ui/WoodenButton";
+import RoyalSelect from "../components/ui/RoyalSelect";
+import { RoyalPageHeader } from "../components/ui/DivineCrest";
 
 const Collection = () => {
-  const { products, currency, search, showSearch } = useContext(shopContext);
-  const [showFIlter, setShowFIlter] = useState(false);
-  const [filterProducts, setFilterProducts] = useState([]);
-  const [category, setCategory] = useState([]);
-  const [subCategory, setSubCategory] = useState([]);
-  const [sortType, setSortType] = useState('relevant');
+  const { products, search, setSearch, showSearch, setShowSearch, currency } =
+    useContext(shopContext);
+  const [searchParams] = useSearchParams();
 
-  const toggleCategory = (e) => {
-    if (category.includes(e.target.value)) {
-      setCategory((prev) => prev.filter((item) => item !== e.target.value));
-    } else {
-      setCategory((prev) => [...prev, e.target.value]);
-    }
-  };
+  const [showFilter, setShowFilter] = useState(false);
+  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [selectedSubCategories, setSelectedSubCategories] = useState([]);
+  const [onlyInStock, setOnlyInStock] = useState(false);
+  const [maxPrice, setMaxPrice] = useState("");
+  const [sortType, setSortType] = useState("relevant");
 
-  const toggleSubCategory = (e) => {
-    if (subCategory.includes(e.target.value)) {
-      setSubCategory((prev) => prev.filter((item) => item !== e.target.value));
-    } else {
-      setSubCategory((prev) => [...prev, e.target.value]);
-    }
-  };
-
-  const applyFilter = () => {
-    let productsCopy = products.slice();
-    if(showSearch && search){
-      productsCopy = productsCopy.filter((item)=>item.name.toLowerCase().includes(search.toLowerCase()))
-    }
-    if (category.length > 0) {
-      productsCopy = productsCopy.filter((item) =>
-        category.includes(item.category)
-      );
-    }
-    if (subCategory.length > 0) {
-      productsCopy = productsCopy.filter(
-        (item) =>
-          subCategory.includes(item.subCategory)
-      );
-    }
-    setFilterProducts(productsCopy);
-  };
-
-  const sortProducts = ()=>{
-    let productsCopy = filterProducts.slice();
-    switch (sortType){
-      case 'low-high':
-        setFilterProducts(productsCopy.sort((a,b)=>a.price-b.price));
-        break;
-      case 'high-low':
-        setFilterProducts(productsCopy.sort((a,b)=>b.price-a.price));
-        break;
-      default:
-        applyFilter();
-        break;
-    }
-  };
-
+  // Sync URL ?category= parameter if navigated from Curated Collections or Footer
   useEffect(() => {
-    applyFilter();
-    // eslint-disable-next-line
-  }, [category, subCategory, search, showSearch, products]);
+    const paramCat = searchParams.get("category");
+    if (paramCat) {
+      setSelectedCategories([paramCat]);
+    }
+  }, [searchParams]);
 
-  useEffect(()=>{
-    sortProducts();
-    // eslint-disable-next-line
-  },[sortType, products]);
+  // Dynamically derive available categories & sub-categories from loaded products + core spiritual categories
+  const availableCategories = useMemo(() => {
+    const base = [
+      "Sacred Sculptures",
+      "Wooden Heritage",
+      "Sacred Lamps",
+      "Incense & Rituals",
+      "Mandir Architecture",
+    ];
+    const fromDb = products.map((p) => p.category).filter(Boolean);
+    return Array.from(new Set([...fromDb, ...base]));
+  }, [products]);
+
+  const availableSubCategories = useMemo(() => {
+    const fromDb = products.map((p) => p.subCategory).filter(Boolean);
+    return Array.from(
+      new Set([
+        ...fromDb,
+        "Wood & Brass",
+        "Meditation Vessels",
+        "Altar Centerpieces",
+        "Cast Brass & Bronze",
+      ])
+    );
+  }, [products]);
+
+  const toggleItem = (value, list, setList) => {
+    if (list.includes(value)) {
+      setList(list.filter((item) => item !== value));
+    } else {
+      setList([...list, value]);
+    }
+  };
+
+  const filteredProducts = useMemo(() => {
+    let list = products.slice();
+
+    if (search.trim()) {
+      const q = search.toLowerCase().trim();
+      list = list.filter(
+        (item) =>
+          item.name?.toLowerCase().includes(q) ||
+          item.category?.toLowerCase().includes(q) ||
+          item.subCategory?.toLowerCase().includes(q) ||
+          item.description?.toLowerCase().includes(q)
+      );
+    }
+
+    if (selectedCategories.length > 0) {
+      list = list.filter((item) => selectedCategories.includes(item.category));
+    }
+
+    if (selectedSubCategories.length > 0) {
+      list = list.filter((item) =>
+        selectedSubCategories.includes(item.subCategory)
+      );
+    }
+
+    if (onlyInStock) {
+      list = list.filter((item) => (item.stock ?? 10) > 0);
+    }
+
+    if (maxPrice !== "" && !Number.isNaN(Number(maxPrice))) {
+      list = list.filter((item) => Number(item.price) <= Number(maxPrice));
+    }
+
+    if (sortType === "low-high") {
+      list.sort((a, b) => Number(a.price) - Number(b.price));
+    } else if (sortType === "high-low") {
+      list.sort((a, b) => Number(b.price) - Number(a.price));
+    } else if (sortType === "bestseller") {
+      list.sort((a, b) => Number(b.bestseller) - Number(a.bestseller));
+    }
+
+    return list;
+  }, [
+    products,
+    search,
+    selectedCategories,
+    selectedSubCategories,
+    onlyInStock,
+    maxPrice,
+    sortType,
+  ]);
+
+  const resetFilters = () => {
+    setSelectedCategories([]);
+    setSelectedSubCategories([]);
+    setOnlyInStock(false);
+    setMaxPrice("");
+    setSearch("");
+    setSortType("relevant");
+  };
+
+  const hasActiveFilters =
+    selectedCategories.length > 0 ||
+    selectedSubCategories.length > 0 ||
+    onlyInStock ||
+    maxPrice !== "" ||
+    search.trim() !== "";
 
   return (
-    <div className="flex flex-col sm:flex-row pt-10 gap-1 sm:gap-10 border-t">
-      <div className="min-w-60">
-        <p className="flex items-center text-xl my-2 cursor-pointer gap-2">
-          FILTER
-          <img
-            onClick={() => setShowFIlter(!showFIlter)}
-            src={assets.dropdown_icon}
-            className={`h-3 sm:hidden ${showFIlter ? "rotate-90" : ""}`}
-            alt="Dropdown"
-          />
-        </p>
-        <div
-          className={`border border-gray-300 pl-5 py-3 mt-6 ${
-            showFIlter ? "" : "hidden"
-          } sm:block`}
-        >
-          <p className="mb-3 text-sm font-medium">CATEGORIES</p>
-          <div className="flex flex-col gap-2 text-sm font-light text-gray-700">
-            <p className="flex gap-2">
-              <input
-                className="w-3"
-                type="checkbox"
-                value={"Men"}
-                onChange={toggleCategory}
-              />{" "}
-              MEN
-            </p>
-            <p className="flex gap-2">
-              <input
-                className="w-3"
-                type="checkbox"
-                value={"Women"}
-                onChange={toggleCategory}
-              />
-              WOMEN
-            </p>
-            <p className="flex gap-2">
-              <input
-                className="w-3"
-                type="checkbox"
-                value={"Kids"}
-                onChange={toggleCategory}
-              />
-              KIDS
-            </p>
-          </div>
-        </div>
-        <div
-          className={`border border-gray-300 pl-5 py-3 my-5 ${
-            showFIlter ? "" : "hidden"
-          } sm:block`}
-        >
-          <p className="mb-3 text-sm font-medium">TYPE</p>
-          <div className="flex flex-col gap-2 text-sm font-light text-gray-700">
-            <p className="flex gap-2">
-              <input
-                className="w-3"
-                type="checkbox"
-                value={"Topwear"}
-                onChange={toggleSubCategory}
-              />
-              TOPWEAR
-            </p>
-            <p className="flex gap-2">
-              <input
-                className="w-3"
-                type="checkbox"
-                value={"Bottomwear"}
-                onChange={toggleSubCategory}
-              />
-              BOTTOMWEAR
-            </p>
-            <p className="flex gap-2">
-              <input
-                className="w-3"
-                type="checkbox"
-                value={"Winterwear"}
-                onChange={toggleSubCategory}
-              />
-              WINTERWEAR
-            </p>
+    <div className="bg-[#F5F0E5] min-h-[80vh]">
+      <RoyalPageHeader
+        eyebrow="Shop All"
+        title="All"
+        highlight="Products"
+        subtitle="Browse handcrafted wooden altar frames, brass lamps, incense holders, and spiritual decor."
+      />
+
+      {/* Utility Strip */}
+      <div className="parchment-texture border-b border-[#C8B394] py-4">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-wrap items-center justify-between gap-3">
+          <p className="font-crest text-[11px] tracking-[0.2em] uppercase text-[#694630]">
+            Showing {filteredProducts.length} Products
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            {!showSearch && (
+              <button
+                type="button"
+                onClick={() => setShowSearch(true)}
+                className="flex items-center gap-2 bg-[#F5F0E5] border border-[#694630] px-4 py-2 text-xs uppercase tracking-[0.16em] text-[#38251B] hover:bg-[#E9DDC7] cursor-pointer"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Search Catalogue</span>
+              </button>
+            )}
+            <RoyalSelect
+              value={sortType}
+              onChange={(val) => setSortType(val)}
+              ariaLabel="Sort collection"
+              size="sm"
+              className="min-w-[205px]"
+              options={[
+                { value: "relevant", label: "Sort: Curated Order" },
+                { value: "bestseller", label: "Sort: Patron Favorites" },
+                { value: "low-high", label: "Price: Low to High" },
+                { value: "high-low", label: "Price: High to Low" },
+              ]}
+            />
           </div>
         </div>
       </div>
-      <div className="flex flex-col items-center justify-center sm:items-start w-full">
-        {/* Responsive sort select for mobile (shows on mobile), moved above grid */}
-        <div className="flex flex-col w-full">
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-between w-full text-base sm:text-2xl mb-2 sm:mb-4 gap-2">
-            <div className="flex gap-2 pt-2 uppercase items-center">
-              <h1 className="text-3xl font-semibold text-neutral-400">All</h1>
-              <h1 className="text-3xl font-semibold text-neutral-700">
-                collections
-              </h1>
-              <p className="w-8 md:w-11 h-[2.5px] bg-neutral-700"></p>
-            </div>
-            {/* Sort select - visible on all devices, default full width on mobile */}
-            <div className="w-full sm:w-auto mb-2 sm:mb-0">
-              <select
-                className="border-2 cursor-pointer border-gray-300 text-sm px-2 py-2 w-full sm:w-auto rounded"
-                onChange={(e) => setSortType(e.target.value)}
-                value={sortType}
-                aria-label="Sort collection"
-              >
-                <option value="relevant">Sort by: Relevant</option>
-                <option value="low-high">Sort by: Low to High</option>
-                <option value="high-low">Sort by: High to Low</option>
-              </select>
-            </div>
+
+      {/* Main Content Layout */}
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12 py-10 flex flex-col lg:flex-row gap-10">
+        {/* Filter Sidebar */}
+        <aside className="lg:w-72 shrink-0">
+          <div className="flex items-center justify-between lg:hidden mb-4">
+            <button
+              type="button"
+              onClick={() => setShowFilter((prev) => !prev)}
+              className="flex items-center gap-2 bg-[#38251B] text-[#F5F0E5] border border-[#AD8A50] px-4 py-2.5 text-xs uppercase tracking-[0.18em] cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#AD8A50]" />
+              <span>{showFilter ? "Hide Filters" : "Refine Collection"}</span>
+            </button>
+            <span className="text-xs text-[#694630]">
+              {filteredProducts.length} Artifacts
+            </span>
           </div>
-        </div>
-        {/* Product grid below the header and sort */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 gap-y-6 mt-5 w-full">
-          {filterProducts.map((product) => {
-            return (
-              <Link key={product._id} to={`/product/${product._id}`}>
-                <div className="flex flex-col gap-1 overflow-hidden">
-                  <img
-                    className="w-30 h-35 md:h-52 md:w-57 hover:scale-110 transition-all"
-                    src={product.image[0]}
-                    alt={product.name}
-                  />
-                  <p className="text-sm w-30 md:w-57 text-neutral-600 mt-2">
-                    {product.name}
-                  </p>
-                  <p className="text-sm text-neutral-800 font-semibold">
-                    {currency}
-                    {product.price}
-                  </p>
+
+          <div
+            className={`${
+              showFilter ? "block" : "hidden"
+            } lg:block space-y-6 bg-[#E9DDC7] border border-[#C8B394] carved-frame p-6`}
+          >
+            <div className="flex items-center justify-between border-b border-[#C8B394] pb-3">
+              <span className="font-crest text-xs tracking-[0.22em] uppercase text-[#38251B]">
+                Filters
+              </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-[11px] text-[#7A2E26] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {/* Category Filter */}
+            <div>
+              <p className="font-crest text-[11px] tracking-[0.2em] uppercase text-[#694630] mb-3">
+                Category
+              </p>
+              <div className="flex flex-col gap-2.5">
+                {availableCategories.map((cat) => (
+                  <label
+                    key={cat}
+                    className="flex items-center gap-2.5 text-sm text-[#211A15] cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedCategories.includes(cat)}
+                      onChange={() =>
+                        toggleItem(
+                          cat,
+                          selectedCategories,
+                          setSelectedCategories
+                        )
+                      }
+                      className="w-4 h-4 accent-[#38251B] cursor-pointer"
+                    />
+                    <span>{cat}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="h-px bg-[#C8B394]" />
+
+            {/* Craft Type Filter */}
+            <div>
+              <p className="font-crest text-[11px] tracking-[0.2em] uppercase text-[#694630] mb-3">
+                Material Type
+              </p>
+              <div className="flex flex-col gap-2.5">
+                {availableSubCategories.map((sub) => (
+                  <label
+                    key={sub}
+                    className="flex items-center gap-2.5 text-sm text-[#211A15] cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedSubCategories.includes(sub)}
+                      onChange={() =>
+                        toggleItem(
+                          sub,
+                          selectedSubCategories,
+                          setSelectedSubCategories
+                        )
+                      }
+                      className="w-4 h-4 accent-[#38251B] cursor-pointer"
+                    />
+                    <span>{sub}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="h-px bg-[#C8B394]" />
+
+            {/* Price Ceiling */}
+            <div>
+              <p className="font-crest text-[11px] tracking-[0.2em] uppercase text-[#694630] mb-2">
+                Max Price ({currency})
+              </p>
+              <input
+                type="number"
+                min="0"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                placeholder="e.g. 300"
+                className="w-full bg-[#F5F0E5] border border-[#896447] px-3 py-2 text-sm text-[#211A15] outline-none"
+              />
+            </div>
+
+            {/* Availability */}
+            <label className="flex items-center gap-2.5 text-sm text-[#211A15] cursor-pointer select-none pt-1">
+              <input
+                type="checkbox"
+                checked={onlyInStock}
+                onChange={(e) => setOnlyInStock(e.target.checked)}
+                className="w-4 h-4 accent-[#38251B] cursor-pointer"
+              />
+              <span>In Stock Only</span>
+            </label>
+          </div>
+        </aside>
+
+        {/* Product Catalogue Grid */}
+        <div className="flex-1">
+          <div className="flex items-center justify-between border-b border-[#C8B394] pb-3 mb-6">
+            <p className="text-xs uppercase tracking-[0.18em] text-[#694630]">
+              Showing{" "}
+              <span className="font-semibold text-[#211A15]">
+                {filteredProducts.length}
+              </span>{" "}
+              Products
+            </p>
+            {hasActiveFilters && (
+              <div className="flex flex-wrap gap-2">
+                {selectedCategories.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() =>
+                      toggleItem(
+                        c,
+                        selectedCategories,
+                        setSelectedCategories
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 bg-[#38251B] text-[#E9DDC7] px-2.5 py-1 text-[10px] uppercase tracking-[0.15em] cursor-pointer"
+                  >
+                    <span>{c}</span>
+                    <X className="w-3 h-3 text-[#AD8A50]" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {filteredProducts.length === 0 ? (
+            <div className="border border-[#C8B394] bg-[#E9DDC7] p-12 text-center">
+              <p className="font-editorial text-2xl text-[#211A15]">
+                {products.length === 0
+                  ? "No products available in store yet"
+                  : "No products match your filters"}
+              </p>
+              <p className="text-sm text-[#694630] mt-2">
+                {products.length === 0
+                  ? "Please add products from the Admin Panel to display them here."
+                  : "Try clearing a category filter or increasing your max price."}
+              </p>
+              {hasActiveFilters && (
+                <div className="mt-6">
+                  <WoodenButton variant="primary" onClick={resetFilters}>
+                    Reset Filters
+                  </WoodenButton>
                 </div>
-              </Link>
-            );
-          })}
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              {filteredProducts.map((product, idx) => (
+                <ProductCard key={product._id} product={product} index={idx} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
