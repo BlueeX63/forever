@@ -230,11 +230,11 @@ const Orders = () => {
             return (
               <div
                 key={order.orderId}
-                className="border border-[#896447] bg-[#F5F0E5] carved-frame p-6"
+                className="border border-[#896447] bg-[#F5F0E5] carved-frame p-4 sm:p-6"
               >
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#C8B394]">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                  <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-xs w-full md:w-auto">
                     <div>
                       <p className="font-crest uppercase tracking-[0.18em] text-[#896447]">
                         Order Ref

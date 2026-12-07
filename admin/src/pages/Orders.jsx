@@ -105,22 +105,22 @@ const Orders = ({ token }) => {
           </h1>
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          <div className="flex items-center gap-2 bg-[#F5F0E5] border border-[#896447] px-3 py-2">
-            <Search className="w-4 h-4 text-[#896447]" />
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full sm:w-auto">
+          <div className="flex items-center gap-2 bg-[#F5F0E5] border border-[#896447] px-3 py-2 w-full sm:w-auto">
+            <Search className="w-4 h-4 text-[#896447] shrink-0" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search order or patron..."
-              className="bg-transparent text-xs outline-none"
+              className="bg-transparent text-xs outline-none w-full sm:w-48"
             />
           </div>
           <RoyalSelect
             value={statusFilter}
             onChange={(val) => setStatusFilter(val)}
             size="sm"
-            className="min-w-[175px]"
+            className="w-full sm:w-auto sm:min-w-[175px]"
             options={[
               { value: "ALL", label: "All Statuses" },
               { value: "Order Placed", label: "Order Placed" },

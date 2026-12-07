@@ -41,8 +41,8 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-40 bg-[#F5F0E5] text-[#211A15] border-b border-[#896447]">
       {/* Royal Walnut Announcement Strip */}
-      <div className="wood-grain-walnut text-[#E9DDC7] border-b border-[#AD8A50]/60 px-4 py-1.5 text-center">
-        <p className="font-crest text-[9px] sm:text-[10px] tracking-[0.22em] uppercase">
+      <div className="wood-grain-walnut text-[#E9DDC7] border-b border-[#AD8A50]/60 px-3 sm:px-4 py-1.5 text-center">
+        <p className="font-crest text-[8.5px] sm:text-[10px] tracking-[0.14em] sm:tracking-[0.22em] uppercase leading-snug">
           {siteSettings?.announcementText ||
             "Free protective packaging on all spiritual idols, lamps & wooden decor"}
         </p>
@@ -50,27 +50,27 @@ const Navbar = () => {
 
       {/* Main Old-Money Ivory & Walnut Navigation Bar */}
       <div className="bg-[#F5F0E5]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-4">
+        <div className="max-w-[1380px] mx-auto px-3 sm:px-8 lg:px-12 h-[72px] sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
           {/* Mobile menu trigger */}
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation menu"
-            className="lg:hidden p-2 -ml-2 text-[#38251B] hover:text-[#AD8A50] transition-colors cursor-pointer"
+            className="lg:hidden p-1.5 sm:p-2 -ml-1 text-[#38251B] hover:text-[#AD8A50] transition-colors cursor-pointer shrink-0"
           >
             <Menu className="w-5 h-5" />
           </button>
 
           {/* Brand Crest & Wordmark */}
-          <Link to="/" className="flex items-center gap-3 group shrink-0">
-            <div className="w-10 h-10 wood-grain-walnut border border-[#AD8A50] flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.03]">
-              <DivineCrest className="w-6 h-6" color="#AD8A50" />
+          <Link to="/" className="flex items-center gap-2 sm:gap-3 group min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 wood-grain-walnut border border-[#AD8A50] flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-[1.03]">
+              <DivineCrest className="w-5 h-5 sm:w-6 sm:h-6" color="#AD8A50" />
             </div>
-            <div className="flex flex-col leading-none">
-              <span className="font-crest text-lg sm:text-xl tracking-[0.22em] text-[#211A15] font-semibold uppercase">
+            <div className="flex flex-col leading-none min-w-0">
+              <span className="font-crest text-sm sm:text-xl tracking-[0.14em] sm:tracking-[0.22em] text-[#211A15] font-semibold uppercase truncate">
                 DivineKarts
               </span>
-              <span className="text-[9px] font-sans-ui tracking-[0.22em] uppercase text-[#896447] mt-1">
+              <span className="hidden sm:block text-[9px] font-sans-ui tracking-[0.22em] uppercase text-[#896447] mt-1">
                 Handcrafted Spiritual Decor
               </span>
             </div>
@@ -105,7 +105,7 @@ const Navbar = () => {
           </nav>
 
           {/* Right Utility Icons + Signature Carved Rope-Bound Cart Plaque */}
-          <div className="h-full flex items-center gap-2.5 sm:gap-4">
+          <div className="h-full flex items-center gap-1 sm:gap-4 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -113,7 +113,7 @@ const Navbar = () => {
                 navigate("/collection");
               }}
               aria-label="Search collection"
-              className="p-2 text-[#38251B] hover:text-[#AD8A50] transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 text-[#38251B] hover:text-[#AD8A50] transition-colors cursor-pointer"
             >
               <Search className="w-[18px] h-[18px] stroke-[1.6]" />
             </button>
@@ -121,7 +121,7 @@ const Navbar = () => {
             <Link
               to="/wishlist"
               aria-label="Saved Wishlist"
-              className="relative p-2 text-[#38251B] hover:text-[#AD8A50] transition-colors hidden sm:inline-flex"
+              className="relative p-1.5 sm:p-2 text-[#38251B] hover:text-[#AD8A50] transition-colors hidden sm:inline-flex"
             >
               <Heart className="w-[18px] h-[18px] stroke-[1.6]" />
               {wishlistCount > 0 && (
@@ -147,7 +147,7 @@ const Navbar = () => {
                   }
                 }}
                 aria-label="Patron Account"
-                className="p-2 text-[#38251B] hover:text-[#AD8A50] transition-colors cursor-pointer flex items-center gap-1.5"
+                className="p-1.5 sm:p-2 text-[#38251B] hover:text-[#AD8A50] transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <User className="w-[18px] h-[18px] stroke-[1.6]" />
                 {token && (
@@ -229,13 +229,13 @@ const Navbar = () => {
               whileHover={{ rotate: [0, -1.2, 1.2, 0] }}
               whileTap={{ y: 1 }}
               transition={{ duration: 0.45 }}
-              className="relative self-stretch flex items-start ml-2 pt-[24px] origin-top"
+              className="relative self-stretch flex items-start ml-1.5 sm:ml-2 pt-[20px] sm:pt-[24px] origin-top"
             >
               {/* Twin Long Braided Ropes Anchored Flush to Top Edge (y = 0) */}
               <svg
                 viewBox="0 0 120 28"
                 preserveAspectRatio="none"
-                className="pointer-events-none absolute top-0 left-0 w-full h-[28px] z-20"
+                className="pointer-events-none absolute top-0 left-0 w-full h-[22px] sm:h-[28px] z-20"
                 aria-hidden="true"
               >
                 {/* Left long braided rope from y=0 straight into eyelet */}
@@ -266,7 +266,7 @@ const Navbar = () => {
               <Link
                 to="/cart"
                 aria-label="Sanctuary Cart"
-                className="group relative inline-flex items-center gap-2 dk-plaque-wood text-[#E9DDC7] border-2 border-[#694630] hover:border-[#AD8A50] rounded-[6px] pl-5 pr-5 py-2 shadow-[inset_0_1px_0_rgba(200,179,148,0.28),inset_0_-3px_0_rgba(16,11,8,0.85),0_4px_10px_rgba(33,26,21,0.28)] transition-colors"
+                className="group relative inline-flex items-center gap-1.5 sm:gap-2 dk-plaque-wood text-[#E9DDC7] border-2 border-[#694630] hover:border-[#AD8A50] rounded-[6px] pl-3 pr-3.5 py-1.5 sm:pl-5 sm:pr-5 sm:py-2 shadow-[inset_0_1px_0_rgba(200,179,148,0.28),inset_0_-3px_0_rgba(16,11,8,0.85),0_4px_10px_rgba(33,26,21,0.28)] transition-colors"
               >
                 {/* Twisted rope perimeter */}
                 <span

@@ -7,27 +7,27 @@ const Navbar = ({ setToken, onToggleMobile, unreadCount = 0 }) => {
     import.meta.env.VITE_FRONTEND_URL || "http://localhost:5173";
 
   return (
-    <header className="sticky top-0 z-30 bg-[#F5F0E5] border-b border-[#C8B394] px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 bg-[#F5F0E5] border-b border-[#C8B394] px-3 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <button
           type="button"
           onClick={onToggleMobile}
           aria-label="Toggle navigation"
-          className="lg:hidden p-2 -ml-2 text-[#38251B] hover:text-[#AD8A50] cursor-pointer"
+          className="lg:hidden p-2 -ml-1 text-[#38251B] hover:text-[#AD8A50] cursor-pointer shrink-0"
         >
           <Menu className="w-5 h-5" />
         </button>
-        <div>
-          <p className="font-crest text-[10px] tracking-[0.22em] uppercase text-[#896447]">
+        <div className="min-w-0">
+          <p className="hidden sm:block font-crest text-[10px] tracking-[0.22em] uppercase text-[#896447]">
             DivineKarts Management
           </p>
-          <p className="font-editorial text-xl font-medium text-[#211A15] leading-none mt-0.5">
+          <p className="font-editorial text-lg sm:text-xl font-medium text-[#211A15] leading-none sm:mt-0.5 truncate">
             Admin Panel
           </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <Link
           to="/notifications"
           aria-label="Notifications"
@@ -54,10 +54,11 @@ const Navbar = ({ setToken, onToggleMobile, unreadCount = 0 }) => {
         <button
           type="button"
           onClick={() => setToken("")}
-          className="inline-flex items-center gap-2 btn-wooden wood-grain-walnut px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] cursor-pointer"
+          aria-label="Sign Out"
+          className="inline-flex items-center gap-2 btn-wooden wood-grain-walnut px-3 sm:px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5 text-[#AD8A50]" />
-          <span>Sign Out</span>
+          <span className="hidden sm:inline">Sign Out</span>
         </button>
       </div>
     </header>

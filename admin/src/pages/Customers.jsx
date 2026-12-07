@@ -71,19 +71,56 @@ const Customers = ({ token }) => {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 bg-[#F5F0E5] border border-[#896447] px-3 py-2">
-          <Search className="w-4 h-4 text-[#896447]" />
+        <div className="flex items-center gap-2 bg-[#F5F0E5] border border-[#896447] px-3 py-2 w-full sm:w-64">
+          <Search className="w-4 h-4 text-[#896447] shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search patron name or email..."
-            className="bg-transparent text-xs outline-none"
+            className="bg-transparent text-xs outline-none w-full"
           />
         </div>
       </div>
 
-      <div className="bg-[#F5F0E5] border border-[#C8B394] overflow-x-auto">
+      {/* Mobile Patron Cards */}
+      <div className="md:hidden space-y-3">
+        {enriched.length === 0 ? (
+          <div className="bg-[#F5F0E5] border border-[#C8B394] p-8 text-center text-xs text-[#694630]">
+            <Users className="w-6 h-6 mx-auto mb-2 text-[#AD8A50]" />
+            No registered patrons found yet.
+          </div>
+        ) : (
+          enriched.map((c) => (
+            <div
+              key={c.id}
+              className="bg-[#F5F0E5] border border-[#C8B394] p-4 text-xs space-y-2"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm text-[#211A15] truncate">
+                    {c.name}
+                  </p>
+                  <p className="text-[#4A2E22] break-all">{c.email}</p>
+                </div>
+                <span className="font-semibold text-[#38251B] tabular-nums shrink-0">
+                  {currency}
+                  {c.totalSpent.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-[#E9DDC7] text-[11px] text-[#694630]">
+                <span>{c.orderCount} order(s)</span>
+                <span>
+                  Joined {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "—"}
+                </span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block bg-[#F5F0E5] border border-[#C8B394] overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="bg-[#E9DDC7] border-b border-[#C8B394] font-crest uppercase tracking-[0.14em] text-[#4A2E22]">
             <tr>

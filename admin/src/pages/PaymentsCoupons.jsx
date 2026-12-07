@@ -152,7 +152,7 @@ const PaymentsCoupons = ({ token }) => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form
           onSubmit={createCouponHandler}
-          className="lg:col-span-5 bg-[#E9DDC7]/60 border border-[#896447] carved-frame p-6 space-y-4"
+          className="lg:col-span-5 bg-[#E9DDC7]/60 border border-[#896447] carved-frame p-4 sm:p-6 space-y-4"
         >
           <h2 className="font-editorial text-2xl text-[#211A15] flex items-center gap-2">
             <Tag className="w-4 h-4 text-[#AD8A50]" />
@@ -173,7 +173,7 @@ const PaymentsCoupons = ({ token }) => {
             className="w-full bg-[#F5F0E5] border border-[#896447] px-3 py-2 text-xs uppercase tracking-widest"
           />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[10px] font-crest uppercase text-[#694630] mb-1">
                 Discount %

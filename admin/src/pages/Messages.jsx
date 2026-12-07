@@ -147,14 +147,14 @@ const Messages = ({ token }) => {
           ))}
         </div>
 
-        <div className="flex items-center gap-2 bg-[#F5F0E5] border border-[#896447] px-3 py-2">
-          <Search className="w-4 h-4 text-[#896447]" />
+        <div className="flex items-center gap-2 bg-[#F5F0E5] border border-[#896447] px-3 py-2 w-full sm:w-auto">
+          <Search className="w-4 h-4 text-[#896447] shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search sender, email, subject..."
-            className="bg-transparent text-xs outline-none w-56"
+            className="bg-transparent text-xs outline-none w-full sm:w-56"
           />
         </div>
       </div>

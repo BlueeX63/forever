@@ -273,7 +273,7 @@ const Dashboard = ({ token }) => {
       {/* Live New Orders & Pending Returns Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* New Orders Queue */}
-        <div className="lg:col-span-7 bg-[#F5F0E5] border-2 border-[#694630] carved-frame p-6">
+        <div className="lg:col-span-7 bg-[#F5F0E5] border-2 border-[#694630] carved-frame p-4 sm:p-6 min-w-0">
           <div className="flex items-center justify-between border-b border-[#C8B394] pb-3 mb-4">
             <div className="flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-[#AD8A50]" />
@@ -335,7 +335,7 @@ const Dashboard = ({ token }) => {
         </div>
 
         {/* Return Requests Queue */}
-        <div className="lg:col-span-5 bg-[#E9DDC7] border-2 border-[#896447] carved-frame p-6">
+        <div className="lg:col-span-5 bg-[#E9DDC7] border-2 border-[#896447] carved-frame p-4 sm:p-6 min-w-0">
           <div className="flex items-center justify-between border-b border-[#C8B394] pb-3 mb-4">
             <div className="flex items-center gap-2">
               <RotateCcw className="w-4 h-4 text-[#8B6220]" />
@@ -509,7 +509,7 @@ const Dashboard = ({ token }) => {
 
       {/* Recent Orders + Bestsellers */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-[#F5F0E5] border border-[#C8B394] p-6">
+        <div className="lg:col-span-8 bg-[#F5F0E5] border border-[#C8B394] p-4 sm:p-6 min-w-0">
           <div className="flex items-center justify-between border-b border-[#C8B394] pb-3 mb-4">
             <h2 className="font-editorial text-2xl font-medium text-[#211A15]">
               Recent Orders
@@ -527,43 +527,71 @@ const Dashboard = ({ token }) => {
               No orders recorded yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#C8B394] text-[#896447] font-crest uppercase tracking-[0.14em]">
-                    <th className="py-2.5 pr-4">Customer</th>
-                    <th className="py-2.5 pr-4">Date</th>
-                    <th className="py-2.5 pr-4">Amount</th>
-                    <th className="py-2.5">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E9DDC7]">
-                  {recentOrders.map((o) => (
-                    <tr key={o._id}>
-                      <td className="py-3 pr-4 font-medium text-[#211A15]">
+            <>
+              <div className="sm:hidden space-y-2.5">
+                {recentOrders.map((o) => (
+                  <div
+                    key={o._id}
+                    className="border border-[#C8B394] bg-[#E9DDC7]/40 p-3 text-xs space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-[#211A15]">
                         {o.address?.firstName} {o.address?.lastName}
-                      </td>
-                      <td className="py-3 pr-4 text-[#694630]">
-                        {new Date(o.date).toLocaleDateString()}
-                      </td>
-                      <td className="py-3 pr-4 font-semibold text-[#38251B] tabular-nums">
+                      </span>
+                      <span className="font-semibold text-[#38251B] tabular-nums">
                         {currency}
                         {Number(o.amount).toLocaleString()}
-                      </td>
-                      <td className="py-3">
-                        <span className="px-2.5 py-1 bg-[#E9DDC7] border border-[#C8B394] text-[10px] font-crest uppercase tracking-[0.14em]">
-                          {o.status}
-                        </span>
-                      </td>
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#694630]">
+                        {new Date(o.date).toLocaleDateString()}
+                      </span>
+                      <span className="px-2 py-0.5 bg-[#E9DDC7] border border-[#C8B394] text-[10px] font-crest uppercase tracking-[0.12em]">
+                        {o.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden sm:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#C8B394] text-[#896447] font-crest uppercase tracking-[0.14em]">
+                      <th className="py-2.5 pr-4">Customer</th>
+                      <th className="py-2.5 pr-4">Date</th>
+                      <th className="py-2.5 pr-4">Amount</th>
+                      <th className="py-2.5">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[#E9DDC7]">
+                    {recentOrders.map((o) => (
+                      <tr key={o._id}>
+                        <td className="py-3 pr-4 font-medium text-[#211A15]">
+                          {o.address?.firstName} {o.address?.lastName}
+                        </td>
+                        <td className="py-3 pr-4 text-[#694630]">
+                          {new Date(o.date).toLocaleDateString()}
+                        </td>
+                        <td className="py-3 pr-4 font-semibold text-[#38251B] tabular-nums">
+                          {currency}
+                          {Number(o.amount).toLocaleString()}
+                        </td>
+                        <td className="py-3">
+                          <span className="px-2.5 py-1 bg-[#E9DDC7] border border-[#C8B394] text-[10px] font-crest uppercase tracking-[0.14em]">
+                            {o.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
-        <div className="lg:col-span-4 bg-[#F5F0E5] border border-[#C8B394] p-6">
+        <div className="lg:col-span-4 bg-[#F5F0E5] border border-[#C8B394] p-4 sm:p-6 min-w-0">
           <div className="flex items-center gap-2 border-b border-[#C8B394] pb-3 mb-4">
             <Award className="w-4 h-4 text-[#AD8A50]" />
             <h2 className="font-editorial text-2xl font-medium text-[#211A15]">

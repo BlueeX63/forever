@@ -117,15 +117,15 @@ const List = ({ token }) => {
           </h1>
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          <div className="flex items-center gap-2 bg-[#F5F0E5] border border-[#896447] px-3 py-2">
-            <Search className="w-4 h-4 text-[#896447]" />
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full sm:w-auto">
+          <div className="flex items-center gap-2 bg-[#F5F0E5] border border-[#896447] px-3 py-2 w-full sm:w-auto">
+            <Search className="w-4 h-4 text-[#896447] shrink-0" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search artifacts..."
-              className="bg-transparent text-xs outline-none"
+              className="bg-transparent text-xs outline-none w-full sm:w-44"
             />
           </div>
           <RoyalSelect
@@ -136,13 +136,89 @@ const List = ({ token }) => {
               label: c === "ALL" ? "All Galleries" : c,
             }))}
             size="sm"
-            className="min-w-[180px]"
+            className="w-full sm:w-auto sm:min-w-[180px]"
           />
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-[#F5F0E5] border border-[#C8B394] overflow-x-auto">
+      {/* Mobile Cards */}
+      <div className="md:hidden space-y-3">
+        {filteredList.length === 0 ? (
+          <div className="bg-[#F5F0E5] border border-[#C8B394] p-8 text-center text-xs text-[#694630]">
+            No artifacts found in the vault.
+          </div>
+        ) : (
+          filteredList.map((item) => {
+            const stockCount = item.stock ?? 25;
+            return (
+              <div
+                key={item._id}
+                className="bg-[#F5F0E5] border border-[#C8B394] p-4 space-y-3"
+              >
+                <div className="flex items-start gap-3">
+                  <img
+                    className="w-16 h-20 object-cover border border-[#C8B394] bg-[#E9DDC7] shrink-0"
+                    src={item.image?.[0]}
+                    alt={item.name}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-editorial text-xl text-[#211A15] leading-snug">
+                      {item.name}
+                    </p>
+                    <p className="text-[11px] text-[#896447] mt-0.5">
+                      {item.category} • {item.subCategory}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 mt-2">
+                      <span className="text-sm font-semibold text-[#38251B] tabular-nums">
+                        {currency}
+                        {Number(item.price).toLocaleString()}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 text-[10px] font-crest uppercase border ${
+                          stockCount <= 10
+                            ? "bg-[#E9DDC7] text-[#8B6220] border-[#AD8A50]"
+                            : "bg-[#E9DDC7]/50 text-[#2D4A36] border-[#C8B394]"
+                        }`}
+                      >
+                        {stockCount} units
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E9DDC7]">
+                  <button
+                    type="button"
+                    onClick={() => setEditingItem({ ...item })}
+                    className="px-3 py-1.5 border border-[#C8B394] bg-[#E9DDC7] text-xs font-medium text-[#38251B] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Are you sure you want to remove this artifact from the catalogue?"
+                        )
+                      ) {
+                        removeProduct(item._id);
+                      }
+                    }}
+                    className="px-3 py-1.5 border border-[#C8B394] bg-[#E9DDC7] text-xs font-medium text-[#7A2E26] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block bg-[#F5F0E5] border border-[#C8B394] overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="bg-[#E9DDC7] border-b border-[#C8B394] font-crest uppercase tracking-[0.15em] text-[#4A2E22]">
             <tr>

@@ -127,11 +127,23 @@ const SidebarContent = ({
       </nav>
     </div>
 
-    <div className="p-5 border-t border-[#694630] text-[11px] text-[#C8B394]">
-      <p className="font-crest text-[9px] tracking-[0.2em] uppercase text-[#AD8A50]">
-        Database Engine
-      </p>
-      <p className="mt-1">Supabase PostgreSQL</p>
+    <div className="p-5 border-t border-[#694630] text-[11px] text-[#C8B394] space-y-3">
+      {onClose && (
+        <a
+          href={import.meta.env.VITE_FRONTEND_URL || "http://localhost:5173"}
+          target="_blank"
+          rel="noreferrer"
+          className="sm:hidden block text-center bg-[#4A2E22] border border-[#AD8A50] text-[#F5F0E5] px-3 py-2 text-[10px] font-crest uppercase tracking-[0.16em]"
+        >
+          View Storefront
+        </a>
+      )}
+      <div>
+        <p className="font-crest text-[9px] tracking-[0.2em] uppercase text-[#AD8A50]">
+          Database Engine
+        </p>
+        <p className="mt-1">Supabase PostgreSQL</p>
+      </div>
     </div>
   </div>
 );
@@ -157,7 +169,7 @@ const Sidebar = ({
             onClick={onCloseMobile}
             className="fixed inset-0 bg-[#211A15]/70"
           />
-          <aside className="relative w-72 max-w-[85%] wood-grain-walnut border-r border-[#AD8A50] z-10 min-h-screen">
+          <aside className="relative w-72 max-w-[85%] wood-grain-walnut border-r border-[#AD8A50] z-10 h-full overflow-y-auto">
             <SidebarContent
               onClose={onCloseMobile}
               unreadCount={unreadCount}

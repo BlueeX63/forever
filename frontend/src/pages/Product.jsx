@@ -330,7 +330,7 @@ const Product = () => {
                 size="lg"
                 disabled={!inStock}
                 onClick={() => handleAdd(false)}
-                className="flex-1 min-w-[170px]"
+                className="flex-1 min-w-[145px] sm:min-w-[170px]"
               >
                 Add to Cart
               </WoodenButton>
@@ -340,6 +340,7 @@ const Product = () => {
                 size="lg"
                 disabled={!inStock}
                 onClick={() => handleAdd(true)}
+                className="flex-1 sm:flex-initial min-w-[130px]"
               >
                 Buy Now
               </WoodenButton>
@@ -348,7 +349,7 @@ const Product = () => {
                 type="button"
                 onClick={() => toggleWishlist(product._id)}
                 aria-label="Toggle wishlist"
-                className={`px-4 border flex items-center justify-center cursor-pointer transition-colors ${
+                className={`px-4 min-h-[48px] border flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
                   isSaved
                     ? "bg-[#38251B] border-[#AD8A50] text-[#AD8A50]"
                     : "bg-[#E9DDC7] border-[#694630] text-[#38251B] hover:bg-[#DFD0B5]"

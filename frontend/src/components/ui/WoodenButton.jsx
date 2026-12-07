@@ -101,9 +101,9 @@ const WoodenButton = ({
   const isGoldPlaque = variant === "gold";
 
   const sizeClasses = {
-    sm: "px-4 py-2 text-xs tracking-[0.1em]",
-    md: "px-8 py-3 text-sm sm:text-base tracking-[0.06em]",
-    lg: "px-10 py-3.5 text-base sm:text-lg tracking-[0.06em]",
+    sm: "px-3.5 sm:px-4 py-2 text-xs tracking-[0.1em]",
+    md: "px-5 sm:px-8 py-3 text-sm sm:text-base tracking-[0.06em]",
+    lg: "px-6 sm:px-10 py-3.5 text-sm sm:text-lg tracking-[0.06em]",
   };
 
   const plaqueClasses = isDarkPlaque

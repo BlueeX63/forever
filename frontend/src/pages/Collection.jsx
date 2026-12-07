@@ -139,16 +139,16 @@ const Collection = () => {
 
       {/* Utility Strip */}
       <div className="parchment-texture border-b border-[#C8B394] py-4">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="font-crest text-[11px] tracking-[0.2em] uppercase text-[#694630]">
             Showing {filteredProducts.length} Products
           </p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
             {!showSearch && (
               <button
                 type="button"
                 onClick={() => setShowSearch(true)}
-                className="flex items-center gap-2 bg-[#F5F0E5] border border-[#694630] px-4 py-2 text-xs uppercase tracking-[0.16em] text-[#38251B] hover:bg-[#E9DDC7] cursor-pointer"
+                className="flex items-center justify-center gap-2 bg-[#F5F0E5] border border-[#694630] px-4 py-2 text-xs uppercase tracking-[0.16em] text-[#38251B] hover:bg-[#E9DDC7] cursor-pointer w-full sm:w-auto"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Search Catalogue</span>
@@ -159,7 +159,7 @@ const Collection = () => {
               onChange={(val) => setSortType(val)}
               ariaLabel="Sort collection"
               size="sm"
-              className="min-w-[205px]"
+              className="w-full sm:w-auto sm:min-w-[205px]"
               options={[
                 { value: "relevant", label: "Sort: Curated Order" },
                 { value: "bestseller", label: "Sort: Patron Favorites" },
