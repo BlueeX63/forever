@@ -133,7 +133,8 @@ app.get("/robots.txt", (req, res) => {
 
 const buildSitemapXml = async (req, res) => {
   try {
-    const baseSite = normalizeOrigin(process.env.FRONTEND_URL) || "https://divinekarts.com";
+    const primaryFrontendUrl = String(process.env.FRONTEND_URL || "").split(",")[0];
+    const baseSite = normalizeOrigin(primaryFrontendUrl) || "https://divinekarts.com";
     const staticPaths = ["/", "/collection", "/about", "/contact", "/faq", "/shipping-returns"];
     const urls = staticPaths.map((p) => ({
       loc: `${baseSite}${p}`,
