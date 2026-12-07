@@ -50,7 +50,7 @@ const runSeed = async () => {
       material: "Seasoned Sheesham Wood, Solid Cast Brass & Raw Jute Linen",
       dimensions: "18 x 9.5 x 9.5 inches",
       weight: "2.4 kg",
-      origin: "Saharanpur & Moradabad Guilds, India",
+      origin: "Roorkee Workshop, Uttarakhand, India",
       date: now - 100000,
     },
     {
@@ -67,7 +67,7 @@ const runSeed = async () => {
       material: "Hand-Glazed Stoneware & Obsidian Lacquer Finish",
       dimensions: "10.5 x 6.5 x 4 inches",
       weight: "1.3 kg",
-      origin: "Jaipur Heritage Pottery Atelier, India",
+      origin: "Roorkee Workshop, Uttarakhand, India",
       date: now - 200000,
     },
     {
@@ -84,7 +84,7 @@ const runSeed = async () => {
       material: "Hand-Carved Antique Walnut & Beeswax Polish",
       dimensions: "14 x 9 x 4.5 inches",
       weight: "2.1 kg",
-      origin: "Jodhpur Royal Woodcraft Guild, India",
+      origin: "Roorkee Workshop, Uttarakhand, India",
       date: now - 300000,
     },
     {

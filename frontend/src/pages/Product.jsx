@@ -381,7 +381,7 @@ const Product = () => {
                     Made In
                   </dt>
                   <dd className="text-[#211A15] font-medium mt-0.5">
-                    {product.origin || "Jaipur & Moradabad Guilds, India"}
+                    {product.origin || "Roorkee Workshop, Uttarakhand, India"}
                   </dd>
                 </div>
                 <div>
@@ -475,8 +475,8 @@ const Product = () => {
             {activeTab === "shipping" && (
               <div className="space-y-3 text-sm leading-relaxed text-[#4A2E22] max-w-3xl">
                 <p>
-                  All sacred sculptures, lamps, and altar stands are inspected by
-                  our Jaipur master curator before dispatch inside multi-layered
+                  All sacred sculptures, lamps, and altar stands are inspected at
+                  our Roorkee workshop before dispatch inside multi-layered
                   moisture-barrier wrapping and reinforced timber-grade
                   corrugated crates.
                 </p>

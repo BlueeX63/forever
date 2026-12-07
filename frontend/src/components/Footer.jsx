@@ -137,7 +137,7 @@ const Footer = () => {
             <ul className="flex flex-col gap-2.5 text-sm text-[#C8B394] leading-relaxed">
               <li>
                 {siteSettings?.atelierAddress ||
-                  "Haveli No. 14, Johari Bazaar Heritage Lane, Jaipur 302003, India"}
+                  "DivineKarts Workshop, Roorkee 247667, Uttarakhand, India"}
               </li>
               <li className="text-[#F5F0E5]">
                 {siteSettings?.supportPhone || "+91 141 402 8890"}

@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   material TEXT DEFAULT 'Seasoned Sheesham Wood & Cast Antique Brass',
   dimensions TEXT DEFAULT '12 x 8 x 5 inches',
   weight TEXT DEFAULT '1.8 kg',
-  origin TEXT DEFAULT 'Jaipur & Moradabad Guilds, India',
+  origin TEXT DEFAULT 'Roorkee Workshop, Uttarakhand, India',
   date BIGINT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

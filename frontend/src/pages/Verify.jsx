@@ -63,8 +63,8 @@ const Verify = () => {
               Thank You for Your Patronage
             </h1>
             <p className="text-sm text-[#4A2E22] mt-3">
-              Your sacred artifacts are now entering curator inspection at our
-              Jaipur atelier.
+              Your sacred artifacts are now entering quality inspection at our
+              Roorkee workshop.
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <WoodenButton

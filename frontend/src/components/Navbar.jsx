@@ -429,7 +429,7 @@ const Navbar = () => {
 
               <div className="p-6 border-t border-[#694630] text-[11px] text-[#C8B394]">
                 <p className="font-crest uppercase tracking-[0.2em] text-[#AD8A50]">
-                  Jaipur Store
+                  Roorkee Workshop
                 </p>
                 <p className="mt-1.5 leading-relaxed">
                   Where Divinity Meets Timeless Craftsmanship.

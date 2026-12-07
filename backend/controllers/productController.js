@@ -107,7 +107,7 @@ const addProduct = async (req, res) => {
         material: material || "Seasoned Sheesham Wood & Cast Antique Brass",
         dimensions: dimensions || "12 x 8 x 5 inches",
         weight: weight || "1.8 kg",
-        origin: origin || "Jaipur & Moradabad Guilds, India",
+        origin: origin || "Roorkee Workshop, Uttarakhand, India",
         date: Date.now(),
       })
       .select("*")

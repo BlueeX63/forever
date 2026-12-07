@@ -69,7 +69,7 @@ const FAQ = () => {
             <div className="mt-6 pt-5 border-t border-[#694630] space-y-3 text-xs text-[#E9DDC7]">
               <div className="flex items-center gap-2.5">
                 <Compass className="w-4 h-4 text-[#AD8A50] shrink-0" />
-                <span>Handcrafted in Jaipur & Jodhpur</span>
+                <span>Handcrafted in Roorkee, India</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Sparkles className="w-4 h-4 text-[#AD8A50] shrink-0" />

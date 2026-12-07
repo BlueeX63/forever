@@ -49,7 +49,7 @@ const Add = ({ token }) => {
   );
   const [dimensions, setDimensions] = useState("14 x 9 x 4.5 inches");
   const [weight, setWeight] = useState("2.1 kg");
-  const [origin, setOrigin] = useState("Jaipur & Jodhpur Guilds, India");
+  const [origin, setOrigin] = useState("Roorkee Workshop, Uttarakhand, India");
   const [sizes, setSizes] = useState(["Classic (14 in)"]);
   const [useSizePricing, setUseSizePricing] = useState(false);
   const [sizePrices, setSizePrices] = useState({});

@@ -65,7 +65,7 @@ const Contact = () => {
                 </p>
                 <p className="mt-1 text-[#E9DDC7] leading-relaxed">
                   {siteSettings?.atelierAddress ||
-                    "Haveli No. 14, Johari Bazaar Heritage Lane, Jaipur 302003, India"}
+                    "DivineKarts Workshop, Roorkee 247667, Uttarakhand, India"}
                 </p>
               </div>
             </div>

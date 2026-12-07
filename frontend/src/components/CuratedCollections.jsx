@@ -11,21 +11,21 @@ const COLLECTIONS = [
     subtitle: "Hand-Carved Sheesham & Walnut Altars",
     category: "Wooden Heritage",
     image: divineAssets.walnutOmAltar,
-    tag: "Jodhpur Woodcraft",
+    tag: "Roorkee Woodcraft",
   },
   {
     title: "Sacred Lamps",
     subtitle: "Brass & Wood Table Lamps for Prayer",
     category: "Sacred Lamps",
     image: divineAssets.sacredCrossLamp,
-    tag: "Moradabad Brass",
+    tag: "Roorkee Brass",
   },
   {
     title: "Incense & Pooja",
     subtitle: "Incense Holders & Meditation Stands",
     category: "Incense & Rituals",
     image: divineAssets.obsidianOmIncense,
-    tag: "Jaipur Craft",
+    tag: "Roorkee Craft",
   },
 ];
 

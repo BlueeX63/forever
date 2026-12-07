@@ -11,7 +11,7 @@ const Settings = ({ token }) => {
     supportEmail: "concierge@divinekarts.com",
     supportPhone: "+91 141 402 8890",
     atelierAddress:
-      "Haveli No. 14, Johari Bazaar Heritage Lane, Jaipur 302003, India",
+      "DivineKarts Workshop, Roorkee 247667, Uttarakhand, India",
   });
 
   useEffect(() => {

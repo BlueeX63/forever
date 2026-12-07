@@ -68,9 +68,9 @@ const BrandStorySection = () => {
 
             <p className="mt-5 text-[15px] leading-relaxed text-[#4A2E22]">
               Every DivineKarts product is made from real seasoned Sheesham wood,
-              teak, or solid brass. We work directly with skilled artisan
-              families across Jaipur, Jodhpur, Varanasi, and Moradabad who have
-              practiced traditional wood carving and brass casting for decades.
+              teak, or solid brass. We craft directly with our skilled artisan
+              team at our Roorkee workshop who have practiced traditional wood
+              carving and brass casting for decades.
             </p>
             <p className="mt-4 text-[15px] leading-relaxed text-[#694630]">
               We never use cheap plastic or hollow resin. Each piece is

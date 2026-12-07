@@ -59,8 +59,7 @@ const About = () => {
               from real, lasting materials with traditional care.
             </p>
             <p>
-              Across Jodhpur, Saharanpur, Moradabad, Jaipur, and Swamimalai, we
-              partner directly with skilled artisan families who work with
+              At our Roorkee workshop, our skilled artisans work directly with
               seasoned Sheesham wood, teak, and pure cast brass—finishing every
               item by hand with natural beeswax.
             </p>
@@ -97,7 +96,7 @@ const About = () => {
             {
               tag: "Craftsmanship",
               title: "Handmade in India",
-              desc: "Every piece is inspected in our Jaipur workshop and crafted by experienced Indian woodcarvers and brass workers.",
+              desc: "Every piece is handcrafted and inspected in our Roorkee workshop by experienced Indian woodcarvers and brass workers.",
             },
             {
               tag: "Support",

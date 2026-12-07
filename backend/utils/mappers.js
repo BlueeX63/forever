@@ -66,7 +66,7 @@ export const mapProductRow = (row) => {
     material: row.material || "Seasoned Sheesham Wood & Cast Antique Brass",
     dimensions: row.dimensions || "12 x 8 x 5 inches",
     weight: row.weight || "1.8 kg",
-    origin: row.origin || "Jaipur & Moradabad Guilds, India",
+    origin: row.origin || "Roorkee Workshop, Uttarakhand, India",
     date: Number(row.date),
     createdAt: row.created_at,
   };
