@@ -13,10 +13,10 @@ const TESTIMONIALS = [
   },
   {
     quote:
-      "Our Sheesham & Brass Cross Lamp gives off the warmest glow during evening prayers. The weight of the solid brass and wooden stand feels so premium.",
+      "Our Mango Wood & Brass Cross Lamp gives off the warmest glow during evening prayers. The weight of the solid brass and wooden stand feels so premium.",
     author: "Dr. Thomas & Clara Varghese",
     city: "Kochi, Kerala",
-    artifact: "Sheesham & Cast Brass Sacred Cross Lamp",
+    artifact: "Mango Wood & Cast Brass Sacred Cross Lamp",
   },
   {
     quote:

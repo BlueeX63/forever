@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   sizes JSONB NOT NULL DEFAULT '[]'::jsonb,
   bestseller BOOLEAN NOT NULL DEFAULT FALSE,
   stock INTEGER NOT NULL DEFAULT 25,
-  material TEXT DEFAULT 'Seasoned Sheesham Wood & Cast Antique Brass',
+  material TEXT DEFAULT 'Seasoned Mango Wood & Cast Antique Brass',
   dimensions TEXT DEFAULT '12 x 8 x 5 inches',
   weight TEXT DEFAULT '1.8 kg',
   origin TEXT DEFAULT 'Roorkee Workshop, Uttarakhand, India',

@@ -11,7 +11,7 @@ const FAQ_CATEGORIES = [
     items: [
       {
         q: "Are your wooden altars and lamps made from solid wood?",
-        a: "Yes. Every wooden product is crafted from real seasoned North Indian Sheesham, walnut, or teak wood—never particleboard, MDF, or plastic.",
+        a: "Yes. Every wooden product is crafted from real seasoned North Indian Mango wood, walnut, or teak wood—never particleboard, MDF, or plastic.",
       },
       {
         q: "How do I clean brass and wood products?",

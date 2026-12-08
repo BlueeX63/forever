@@ -37,9 +37,9 @@ const runSeed = async () => {
 
   const sampleProducts = [
     {
-      name: "Sheesham & Cast Brass Sacred Cross Table Lamp",
+      name: "Mango Wood & Cast Brass Sacred Cross Table Lamp",
       description:
-        "An heirloom-grade sanctuary lamp crafted from seasoned North Indian Sheesham wood. Centered within a hand-turned circular halo sits a solid brushed-brass cross, crowned by a woven raw-linen shade that casts a warm, contemplative golden glow.",
+        "An heirloom-grade sanctuary lamp crafted from seasoned North Indian Mango wood. Centered within a hand-turned circular halo sits a solid brushed-brass cross, crowned by a woven raw-linen shade that casts a warm, contemplative golden glow.",
       price: 185,
       image: [crossLampUrl],
       category: "Sacred Lamps",
@@ -47,7 +47,7 @@ const runSeed = async () => {
       sizes: ["Standard (18 in)", "Grand (24 in)"],
       bestseller: true,
       stock: 14,
-      material: "Seasoned Sheesham Wood, Solid Cast Brass & Raw Jute Linen",
+      material: "Seasoned Mango Wood, Solid Cast Brass & Raw Jute Linen",
       dimensions: "18 x 9.5 x 9.5 inches",
       weight: "2.4 kg",
       origin: "Roorkee Workshop, Uttarakhand, India",

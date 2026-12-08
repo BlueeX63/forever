@@ -67,7 +67,7 @@ const BrandStorySection = () => {
             </h2>
 
             <p className="mt-5 text-[15px] leading-relaxed text-[#4A2E22]">
-              Every DivineKarts product is made from real seasoned Sheesham wood,
+              Every DivineKarts product is made from real seasoned Mango wood,
               teak, or solid brass. We craft directly with our skilled artisan
               team at our Roorkee workshop who have practiced traditional wood
               carving and brass casting for decades.

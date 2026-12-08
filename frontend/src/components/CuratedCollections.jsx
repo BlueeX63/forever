@@ -8,7 +8,7 @@ import SectionHeading from "./ui/SectionHeading";
 const COLLECTIONS = [
   {
     title: "Wooden Decor",
-    subtitle: "Hand-Carved Sheesham & Walnut Altars",
+    subtitle: "Hand-Carved Mango Wood & Walnut Altars",
     category: "Wooden Heritage",
     image: divineAssets.walnutOmAltar,
     tag: "Roorkee Woodcraft",

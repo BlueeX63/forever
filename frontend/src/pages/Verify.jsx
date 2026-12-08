@@ -17,27 +17,46 @@ const Verify = () => {
 
   useEffect(() => {
     const verifyPayment = async () => {
-      if (!token || !orderId) return;
-      try {
-        const res = await axios.post(
-          `${backend_url}/api/order/verifyStripe`,
-          { success, orderId },
-          { headers: { token } }
-        );
-        if (res.data.success) {
-          setCartItems({});
-          setStatus("confirmed");
-          toast.success("Payment authenticated. Your order is confirmed.");
-        } else {
+      const razorpayOrderId = searchParams.get("razorpay_order_id");
+      const razorpayPaymentId = searchParams.get("razorpay_payment_id");
+      const razorpaySignature = searchParams.get("razorpay_signature");
+
+      if (!token) return;
+
+      if (razorpayOrderId && razorpayPaymentId && razorpaySignature) {
+        try {
+          const res = await axios.post(
+            `${backend_url}/api/order/verifyRazorpay`,
+            {
+              razorpay_order_id: razorpayOrderId,
+              razorpay_payment_id: razorpayPaymentId,
+              razorpay_signature: razorpaySignature,
+              dbOrderId: orderId,
+            },
+            { headers: { token } }
+          );
+          if (res.data.success) {
+            setCartItems({});
+            setStatus("confirmed");
+            toast.success("Payment authenticated. Your order is confirmed.");
+          } else {
+            setStatus("cancelled");
+          }
+        } catch (err) {
           setStatus("cancelled");
+          toast.error(err.message);
         }
-      } catch (err) {
+        return;
+      }
+
+      if (success === "true") {
+        setStatus("confirmed");
+      } else {
         setStatus("cancelled");
-        toast.error(err.message);
       }
     };
     verifyPayment();
-  }, [token, orderId, success, backend_url, setCartItems]);
+  }, [token, orderId, success, searchParams, backend_url, setCartItems]);
 
   return (
     <div className="bg-[#F5F0E5] min-h-[70vh] flex items-center justify-center px-4 py-16">

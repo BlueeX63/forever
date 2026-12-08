@@ -63,7 +63,7 @@ export const mapProductRow = (row) => {
     sizePrices,
     bestseller: Boolean(row.bestseller),
     stock: row.stock ?? 25,
-    material: row.material || "Seasoned Sheesham Wood & Cast Antique Brass",
+    material: row.material || "Seasoned Mango Wood & Cast Antique Brass",
     dimensions: row.dimensions || "12 x 8 x 5 inches",
     weight: row.weight || "1.8 kg",
     origin: row.origin || "Roorkee Workshop, Uttarakhand, India",

@@ -44,8 +44,8 @@ const Login = ({ setToken }) => {
               Royal Atelier Ledger
             </h2>
             <p className="text-xs text-[#C8B394] mt-2 leading-relaxed">
-              Oversee curated sculptures, Sheesham wood inventory, patron
-              orders, and artisan guild commissions.
+              Oversee curated sculptures, Mango wood inventory, patron
+              orders, and artisan workshop commissions.
             </p>
           </div>
           <div className="mt-6 border border-[#AD8A50]/60 p-1.5 bg-[#211A15]">

@@ -373,7 +373,7 @@ const Product = () => {
                   </dt>
                   <dd className="text-[#211A15] font-medium mt-0.5">
                     {product.material ||
-                      "Seasoned Sheesham Wood & Cast Antique Brass"}
+                      "Seasoned Mango Wood & Cast Antique Brass"}
                   </dd>
                 </div>
                 <div>

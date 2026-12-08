@@ -45,7 +45,7 @@ const Add = ({ token }) => {
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("15");
   const [material, setMaterial] = useState(
-    "Seasoned Sheesham Wood & Cast Antique Brass"
+    "Seasoned Mango Wood & Cast Antique Brass"
   );
   const [dimensions, setDimensions] = useState("14 x 9 x 4.5 inches");
   const [weight, setWeight] = useState("2.1 kg");

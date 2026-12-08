@@ -33,7 +33,7 @@ const About = () => {
             <div className="bg-[#38251B] p-2 border border-[#AD8A50]">
               <img
                 src={divineAssets.sacredCrossLamp}
-                alt="Sheesham & Cast Brass Sacred Cross Table Lamp"
+                alt="Mango Wood & Cast Brass Sacred Cross Table Lamp"
                 className="w-full aspect-square object-cover"
               />
             </div>
@@ -60,7 +60,7 @@ const About = () => {
             </p>
             <p>
               At our Roorkee workshop, our skilled artisans work directly with
-              seasoned Sheesham wood, teak, and pure cast brass—finishing every
+              seasoned Mango wood, teak, and pure cast brass—finishing every
               item by hand with natural beeswax.
             </p>
 
@@ -91,7 +91,7 @@ const About = () => {
             {
               tag: "Quality",
               title: "Real Wood & Pure Brass",
-              desc: "Made from seasoned Sheesham, Burma teak, stoneware, and solid brass—never cheap plastic or hollow resin.",
+              desc: "Made from seasoned Mango wood, Burma teak, stoneware, and solid brass—never cheap plastic or hollow resin.",
             },
             {
               tag: "Craftsmanship",

@@ -19,9 +19,9 @@ const HERO_SLIDES = [
   {
     id: "02",
     image: divineAssets.sacredCrossLamp,
-    alt: "Sheesham & Cast Brass Sacred Cross Table Lamp",
+    alt: "Mango Wood & Cast Brass Sacred Cross Table Lamp",
     caption: "Roorkee Workshop • Wood & Brass",
-    pieceName: "Sheesham & Cast Brass Sacred Lamp",
+    pieceName: "Mango Wood & Cast Brass Sacred Lamp",
     category: "Sacred Lamps",
   },
   {

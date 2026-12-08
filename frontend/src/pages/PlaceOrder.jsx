@@ -2,11 +2,115 @@ import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { ShieldCheck, Tag, MapPin } from "lucide-react";
+import {
+  ShieldCheck,
+  Tag,
+  MapPin,
+  QrCode,
+  CreditCard,
+  Landmark,
+  Wallet,
+  Banknote,
+  Sparkles,
+} from "lucide-react";
 import { shopContext } from "../context/ShopContext";
 import CartTotal from "../components/CartTotal";
 import WoodenButton from "../components/ui/WoodenButton";
 import { RoyalPageHeader } from "../components/ui/DivineCrest";
+
+const loadRazorpayCheckout = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.getElementById("razorpay-checkout-sdk");
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), {
+        once: true,
+      });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.id = "razorpay-checkout-sdk";
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
+const buildRazorpayConfig = (selectedMethod) => {
+  if (selectedMethod === "upi") {
+    return {
+      display: {
+        blocks: {
+          upi_qr: {
+            name: "Scan UPI QR Code or Pay via UPI App",
+            instruments: [{ method: "upi", flows: ["qr", "collect", "intent"] }],
+          },
+        },
+        sequence: ["block.upi_qr"],
+        preferences: { show_default_blocks: true },
+      },
+    };
+  }
+  if (selectedMethod === "card") {
+    return {
+      display: {
+        blocks: {
+          cards: {
+            name: "Credit & Debit Cards",
+            instruments: [{ method: "card" }],
+          },
+        },
+        sequence: ["block.cards"],
+        preferences: { show_default_blocks: true },
+      },
+    };
+  }
+  if (selectedMethod === "netbanking") {
+    return {
+      display: {
+        blocks: {
+          nb: {
+            name: "Net Banking (All Indian Banks)",
+            instruments: [{ method: "netbanking" }],
+          },
+        },
+        sequence: ["block.nb"],
+        preferences: { show_default_blocks: true },
+      },
+    };
+  }
+  if (selectedMethod === "wallet") {
+    return {
+      display: {
+        blocks: {
+          wallets: {
+            name: "Wallets & Pay Later",
+            instruments: [{ method: "wallet" }],
+          },
+        },
+        sequence: ["block.wallets"],
+        preferences: { show_default_blocks: true },
+      },
+    };
+  }
+  return {
+    display: {
+      blocks: {
+        upi_qr: {
+          name: "UPI QR Code & UPI Apps",
+          instruments: [{ method: "upi", flows: ["qr", "collect", "intent"] }],
+        },
+      },
+      sequence: ["block.upi_qr"],
+      preferences: { show_default_blocks: true },
+    },
+  };
+};
 
 const PlaceOrder = () => {
   const navigate = useNavigate();
@@ -25,11 +129,15 @@ const PlaceOrder = () => {
     currency,
   } = useContext(shopContext);
 
-  const [method, setMethod] = useState("cod");
+  const [method, setMethod] = useState("upi");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    loadRazorpayCheckout();
+  }, []);
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -145,50 +253,126 @@ const PlaceOrder = () => {
         discountAmount,
       };
 
-      switch (method) {
-        case "cod": {
-          const res = await axios.post(
-            backend_url + "/api/order/place",
-            orderData,
-            { headers: { token } }
-          );
-          if (res.data.success) {
-            setCartItems({});
-            toast.success("Order placed with Royal Sanctuary Care");
-            navigate("/orders");
-          } else {
-            toast.error(res.data.message);
-          }
-          break;
+      if (method === "cod") {
+        const res = await axios.post(
+          backend_url + "/api/order/place",
+          orderData,
+          { headers: { token } }
+        );
+        if (res.data.success) {
+          setCartItems({});
+          toast.success("Order placed with Royal Sanctuary Care");
+          navigate("/orders");
+        } else {
+          toast.error(res.data.message);
         }
-        case "stripe": {
-          const responseStripe = await axios.post(
-            backend_url + "/api/order/stripe",
-            orderData,
-            { headers: { token } }
+      } else {
+        // All online methods (UPI QR, Cards, Netbanking, Wallets, All-in-One) use Razorpay
+        const sdkLoaded = await loadRazorpayCheckout();
+        if (!sdkLoaded || !window.Razorpay) {
+          toast.error(
+            "Unable to load Razorpay Checkout SDK. Please check your internet connection and try again."
           );
-          if (responseStripe.data.success) {
-            window.location.replace(responseStripe.data.session_url);
-          } else {
-            toast.error(responseStripe.data.message);
-          }
-          break;
+          setSubmitting(false);
+          return;
         }
-        case "razorPay": {
-          const responseRzp = await axios.post(
-            backend_url + "/api/order/razorpay",
-            orderData,
-            { headers: { token } }
+
+        const responseRzp = await axios.post(
+          backend_url + "/api/order/razorpay",
+          { ...orderData, preferredMethod: method },
+          { headers: { token } }
+        );
+
+        if (!responseRzp.data.success) {
+          toast.error(responseRzp.data.message || "Could not start payment");
+          setSubmitting(false);
+          return;
+        }
+
+        const { order: rzpOrder, dbOrderId, keyId } = responseRzp.data;
+        const fullName =
+          `${formData.firstName || ""} ${formData.lastName || ""}`.trim() ||
+          "Customer";
+
+        const rzpOptions = {
+          key: keyId,
+          amount: rzpOrder.amount,
+          currency: rzpOrder.currency || "INR",
+          name: siteSettings?.brandName || "DivineKarts",
+          description: `Order #${String(dbOrderId).slice(-6).toUpperCase()}`,
+          order_id: rzpOrder.id,
+          prefill: {
+            name: fullName,
+            email: formData.email,
+            contact: formData.phone,
+          },
+          notes: {
+            address: `${formData.street}, ${formData.city}, ${formData.state}`,
+          },
+          theme: {
+            color: "#38251B",
+            backdrop_color: "rgba(33, 26, 21, 0.72)",
+          },
+          config: buildRazorpayConfig(method),
+          handler: async (paymentRes) => {
+            try {
+              const verifyRes = await axios.post(
+                backend_url + "/api/order/verifyRazorpay",
+                {
+                  razorpay_order_id: paymentRes.razorpay_order_id,
+                  razorpay_payment_id: paymentRes.razorpay_payment_id,
+                  razorpay_signature: paymentRes.razorpay_signature,
+                  dbOrderId,
+                },
+                { headers: { token } }
+              );
+
+              if (verifyRes.data.success) {
+                setCartItems({});
+                toast.success("Payment verified! Your order is confirmed.");
+                navigate("/orders");
+              } else {
+                toast.error(
+                  verifyRes.data.message || "Payment verification failed."
+                );
+              }
+            } catch (err) {
+              toast.error(
+                err?.response?.data?.message ||
+                  err.message ||
+                  "Payment verification failed."
+              );
+            } finally {
+              setSubmitting(false);
+            }
+          },
+          modal: {
+            ondismiss: async () => {
+              try {
+                await axios.post(
+                  backend_url + "/api/order/cancelRazorpay",
+                  { dbOrderId },
+                  { headers: { token } }
+                );
+              } catch {
+                // ignore cleanup errors
+              }
+              toast.info("Payment cancelled.");
+              setSubmitting(false);
+            },
+          },
+        };
+
+        const rzp = new window.Razorpay(rzpOptions);
+        rzp.on("payment.failed", (resp) => {
+          toast.error(
+            resp?.error?.description ||
+              "Payment could not be completed. Please try again."
           );
-          if (responseRzp.data.success) {
-            toast.info("Razorpay order created. Completing checkout...");
-          } else {
-            toast.error(responseRzp.data.message);
-          }
-          break;
-        }
-        default:
-          break;
+          setSubmitting(false);
+        });
+        rzp.open();
+        return;
       }
     } catch (error) {
       console.log(error);
@@ -402,61 +586,114 @@ const PlaceOrder = () => {
           </div>
 
           {/* Payment Method */}
-          <div className="border border-[#C8B394] bg-[#F5F0E5] p-6 space-y-3">
-            <h3 className="font-editorial text-2xl font-medium text-[#211A15] mb-2">
-              Payment Method
-            </h3>
+          <div className="border border-[#C8B394] bg-[#F5F0E5] p-5 sm:p-6 space-y-3">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h3 className="font-editorial text-2xl font-medium text-[#211A15]">
+                Payment Method
+              </h3>
+              <span className="font-crest text-[9px] tracking-[0.16em] uppercase text-[#694630] bg-[#E9DDC7] border border-[#C8B394] px-2 py-0.5">
+                Secured by Razorpay
+              </span>
+            </div>
 
             {[
               {
+                id: "upi",
+                title: "UPI (QR Code / GPay / PhonePe / Paytm)",
+                desc: "Scan live UPI QR code or pay via any UPI app",
+                badges: ["UPI QR Code", "GPay", "PhonePe", "Paytm"],
+                icon: QrCode,
+              },
+              {
+                id: "card",
+                title: "Credit & Debit Cards",
+                desc: "Visa, Mastercard, RuPay, American Express",
+                badges: ["Credit Card", "Debit Card"],
+                icon: CreditCard,
+              },
+              {
+                id: "netbanking",
+                title: "Net Banking",
+                desc: "All major Indian banks (SBI, HDFC, ICICI, Axis & more)",
+                icon: Landmark,
+              },
+              {
+                id: "wallet",
+                title: "Wallets & Pay Later",
+                desc: "Paytm Wallet, Amazon Pay, Mobikwik & more",
+                icon: Wallet,
+              },
+              {
+                id: "razorpay",
+                title: "All Online Methods (Razorpay)",
+                desc: "Choose UPI QR, Cards, Net Banking, or Wallets in checkout",
+                icon: Sparkles,
+              },
+              {
                 id: "cod",
-                title: "Cash on Delivery",
-                desc: "Pay in cash when your order arrives",
+                title: "Cash on Delivery (COD)",
+                desc: "Pay in cash when your order arrives at your doorstep",
+                icon: Banknote,
               },
-              {
-                id: "stripe",
-                title: "Stripe Card Payment",
-                desc: "Pay securely with credit or debit card",
-              },
-              {
-                id: "razorPay",
-                title: "Razorpay (UPI / Cards / Netbanking)",
-                desc: "Fast Indian online payment",
-              },
-            ].map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setMethod(opt.id)}
-                className={`w-full text-left p-3.5 border flex items-start gap-3 cursor-pointer transition-colors ${
-                  method === opt.id
-                    ? "bg-[#38251B] text-[#F5F0E5] border-[#AD8A50]"
-                    : "bg-[#E9DDC7]/50 text-[#211A15] border-[#C8B394] hover:border-[#694630]"
-                }`}
-              >
-                <span
-                  className={`mt-1 w-3.5 h-3.5 border shrink-0 flex items-center justify-center ${
-                    method === opt.id ? "border-[#AD8A50]" : "border-[#694630]"
+            ].map((opt) => {
+              const Icon = opt.icon;
+              const selected = method === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setMethod(opt.id)}
+                  className={`w-full text-left p-3.5 border flex items-start gap-3 cursor-pointer transition-colors ${
+                    selected
+                      ? "bg-[#38251B] text-[#F5F0E5] border-[#AD8A50]"
+                      : "bg-[#E9DDC7]/50 text-[#211A15] border-[#C8B394] hover:border-[#694630]"
                   }`}
                 >
-                  {method === opt.id && (
-                    <span className="w-2 h-2 bg-[#AD8A50]" />
-                  )}
-                </span>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.15em]">
-                    {opt.title}
-                  </p>
-                  <p
-                    className={`text-[11px] mt-0.5 ${
-                      method === opt.id ? "text-[#C8B394]" : "text-[#694630]"
+                  <span
+                    className={`mt-1 w-3.5 h-3.5 border shrink-0 flex items-center justify-center ${
+                      selected ? "border-[#AD8A50]" : "border-[#694630]"
                     }`}
                   >
-                    {opt.desc}
-                  </p>
-                </div>
-              </button>
-            ))}
+                    {selected && <span className="w-2 h-2 bg-[#AD8A50]" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold uppercase tracking-[0.13em]">
+                        {opt.title}
+                      </p>
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${
+                          selected ? "text-[#AD8A50]" : "text-[#694630]"
+                        }`}
+                      />
+                    </div>
+                    <p
+                      className={`text-[11px] mt-0.5 ${
+                        selected ? "text-[#C8B394]" : "text-[#694630]"
+                      }`}
+                    >
+                      {opt.desc}
+                    </p>
+                    {Array.isArray(opt.badges) && (
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        {opt.badges.map((b) => (
+                          <span
+                            key={b}
+                            className={`px-2 py-0.5 text-[9px] font-crest uppercase tracking-[0.12em] border ${
+                              selected
+                                ? "bg-[#211A15] text-[#AD8A50] border-[#AD8A50]/60"
+                                : "bg-[#F5F0E5] text-[#4A2E22] border-[#C8B394]"
+                            }`}
+                          >
+                            {b}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
 
             <div className="pt-6">
               <WoodenButton
@@ -464,12 +701,17 @@ const PlaceOrder = () => {
                 variant="primary"
                 size="lg"
                 hanging
+                withClasp={false}
                 disabled={submitting}
                 className="w-full"
               >
                 <ShieldCheck className="w-4 h-4 text-[#AD8A50]" />
                 <span>
-                  {submitting ? "Placing Order..." : "Place Order"}
+                  {submitting
+                    ? "Processing..."
+                    : method === "cod"
+                    ? "Place COD Order"
+                    : "Pay Now Securely"}
                 </span>
               </WoodenButton>
             </div>

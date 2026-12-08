@@ -4,8 +4,7 @@ import {
   placeOrder,
   placeOrderRazorpay,
   verifyRazorpay,
-  placeOrderStripe,
-  verifyStripe,
+  cancelPendingRazorpay,
   updateStatus,
   userOrders,
   requestReturn,
@@ -22,12 +21,11 @@ orderRouter.post("/list", adminAuth, allOrders);
 orderRouter.post("/status", adminAuth, updateStatus);
 orderRouter.post("/return-status", adminAuth, updateReturnStatus);
 
-// payment features
+// payment features (COD + Razorpay UPI/QR/Cards/Netbanking/Wallets)
 orderRouter.post("/place", userAuth, placeOrder);
-orderRouter.post("/stripe", userAuth, placeOrderStripe);
-orderRouter.post("/verifyStripe", userAuth, verifyStripe);
 orderRouter.post("/razorpay", userAuth, placeOrderRazorpay);
 orderRouter.post("/verifyRazorpay", userAuth, verifyRazorpay);
+orderRouter.post("/cancelRazorpay", userAuth, cancelPendingRazorpay);
 
 // user features
 orderRouter.post("/userorders", userAuth, userOrders);

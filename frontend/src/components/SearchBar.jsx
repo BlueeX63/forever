@@ -8,7 +8,7 @@ const QUICK_TERMS = [
   "Om Altar",
   "Brass Lamp",
   "Incense",
-  "Sheesham",
+  "Mango Wood",
   "Sculpture",
 ];
 

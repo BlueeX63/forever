@@ -1,12 +1,11 @@
-import Stripe from "stripe";
+import crypto from "crypto";
 import Razorpay from "razorpay";
 import { assertSupabase } from "../config/supabase.js";
-import { mapOrderRow } from "../utils/mappers.js";
+import { mapOrderRow, mapProductRow } from "../utils/mappers.js";
 import { emitStoreEvent } from "../utils/events.js";
 import { pushAdminNotification } from "../utils/notifications.js";
 
 // global variables
-const currency = "inr";
 const DEFAULT_DELIVERY_CHARGES = 10;
 
 const getShippingConfig = async (supabase) => {
@@ -21,22 +20,119 @@ const getShippingConfig = async (supabase) => {
   };
 };
 
-// Gateway initialized (Stripe & Razorpay optional in local/dev setups)
-const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
-const stripe = STRIPE_SECRET_KEY ? new Stripe(STRIPE_SECRET_KEY) : null;
-
-const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID;
-const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
-const razorpayInstance =
-  RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET
-    ? new Razorpay({
-        key_id: RAZORPAY_KEY_ID,
-        key_secret: RAZORPAY_KEY_SECRET,
-      })
-    : null;
+const getRazorpayClient = () => {
+  const keyId = (process.env.RAZORPAY_KEY_ID || "").trim();
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
+  if (!keyId || !keySecret || keyId.includes("your_razorpay")) {
+    return null;
+  }
+  return {
+    keyId,
+    keySecret,
+    instance: new Razorpay({ key_id: keyId, key_secret: keySecret }),
+  };
+};
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const computeVerifiedOrderSummary = async (supabase, { items, couponCode }) => {
+  if (!Array.isArray(items) || items.length === 0) {
+    return { error: "Your cart is empty." };
+  }
+
+  const productIds = [
+    ...new Set(
+      items
+        .map((it) => it._id || it.id)
+        .filter((id) => id && UUID_REGEX.test(String(id)))
+    ),
+  ];
+
+  const productMap = new Map();
+  if (productIds.length > 0) {
+    const { data: prodRows, error: prodErr } = await supabase
+      .from("products")
+      .select("*")
+      .in("id", productIds);
+    if (prodErr) throw prodErr;
+    for (const row of prodRows || []) {
+      productMap.set(row.id, mapProductRow(row));
+    }
+  }
+
+  let itemsSubtotal = 0;
+  const verifiedItems = [];
+
+  for (const item of items) {
+    const pid = item._id || item.id;
+    const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
+    const dbProd = pid ? productMap.get(pid) : null;
+
+    if (dbProd) {
+      if (typeof dbProd.stock === "number" && dbProd.stock < qty) {
+        return {
+          error: `Insufficient stock for "${dbProd.name}" (${dbProd.stock} left).`,
+        };
+      }
+      const sizePrice =
+        item.size &&
+        dbProd.sizePrices &&
+        Number(dbProd.sizePrices[item.size]) > 0
+          ? Number(dbProd.sizePrices[item.size])
+          : Number(dbProd.price || 0);
+
+      itemsSubtotal += sizePrice * qty;
+      verifiedItems.push({
+        ...item,
+        _id: dbProd._id,
+        name: dbProd.name,
+        price: sizePrice,
+        quantity: qty,
+      });
+    } else {
+      const unitPrice = Math.max(0, Number(item.price || 0));
+      itemsSubtotal += unitPrice * qty;
+      verifiedItems.push({ ...item, price: unitPrice, quantity: qty });
+    }
+  }
+
+  const { shippingFee, freeShippingThreshold } = await getShippingConfig(supabase);
+  const deliveryFee = itemsSubtotal >= freeShippingThreshold ? 0 : shippingFee;
+
+  let verifiedDiscount = 0;
+  let appliedCouponCode = null;
+  const cleanCode = String(couponCode || "").trim().toUpperCase();
+  if (cleanCode) {
+    const { data: coupon } = await supabase
+      .from("coupons")
+      .select("*")
+      .eq("code", cleanCode)
+      .eq("active", true)
+      .maybeSingle();
+
+    if (coupon && itemsSubtotal >= Number(coupon.min_order || 0)) {
+      verifiedDiscount = Math.round(
+        (itemsSubtotal * Number(coupon.discount_percent || 0)) / 100
+      );
+      appliedCouponCode = coupon.code;
+    }
+  }
+
+  const finalAmount = Math.max(
+    0,
+    Number((itemsSubtotal + deliveryFee - verifiedDiscount).toFixed(2))
+  );
+
+  return {
+    verifiedItems,
+    itemsSubtotal,
+    deliveryFee,
+    verifiedDiscount,
+    appliedCouponCode,
+    finalAmount,
+  };
+};
 
 const adjustProductStock = async (supabase, items, direction = -1) => {
   const qtyByProduct = new Map();
@@ -74,22 +170,29 @@ const adjustProductStock = async (supabase, items, direction = -1) => {
 const placeOrder = async (req, res) => {
   try {
     const supabase = assertSupabase();
-    const { userId, items, amount, address, couponCode, discountAmount } =
-      req.body;
+    const { userId, items, address, couponCode } = req.body;
+
+    const summary = await computeVerifiedOrderSummary(supabase, {
+      items,
+      couponCode,
+    });
+    if (summary.error) {
+      return res.json({ success: false, message: summary.error });
+    }
 
     const { data: newOrder, error: insertErr } = await supabase
       .from("orders")
       .insert({
         user_id: userId,
-        items,
-        amount: Number(amount),
+        items: summary.verifiedItems,
+        amount: summary.finalAmount,
         address,
         status: "Order Placed",
         payment_method: "cod",
         payment: false,
         date: Date.now(),
-        coupon_code: couponCode || null,
-        discount_amount: Number(discountAmount || 0),
+        coupon_code: summary.appliedCouponCode,
+        discount_amount: summary.verifiedDiscount,
       })
       .select("*")
       .single();
@@ -97,7 +200,7 @@ const placeOrder = async (req, res) => {
     if (insertErr) throw insertErr;
 
     const [stockChanged, cartResult] = await Promise.all([
-      adjustProductStock(supabase, items, -1),
+      adjustProductStock(supabase, summary.verifiedItems, -1),
       supabase.from("users").update({ cart_data: {} }).eq("id", userId),
     ]);
 
@@ -106,18 +209,24 @@ const placeOrder = async (req, res) => {
     emitStoreEvent("orders_changed", { action: "place", id: newOrder.id });
     if (stockChanged) emitStoreEvent("products_changed", { action: "stock" });
 
-    const customerName = `${address?.firstName || ""} ${address?.lastName || ""}`.trim() || "Customer";
+    const customerName =
+      `${address?.firstName || ""} ${address?.lastName || ""}`.trim() ||
+      "Customer";
     await pushAdminNotification(supabase, {
       type: "new_order",
       orderId: newOrder.id,
       title: `New Order #${String(newOrder.id).slice(-6).toUpperCase()}`,
-      message: `${customerName} placed a COD order of ₹${Number(amount).toLocaleString()} (${items?.length || 0} item${items?.length === 1 ? "" : "s"}).`,
-      meta: { amount: Number(amount), paymentMethod: "cod" },
+      message: `${customerName} placed a COD order of ₹${Number(
+        summary.finalAmount
+      ).toLocaleString()} (${summary.verifiedItems.length} item${
+        summary.verifiedItems.length === 1 ? "" : "s"
+      }).`,
+      meta: { amount: summary.finalAmount, paymentMethod: "cod" },
     });
 
     res.json({
       success: true,
-      message: "order Placed",
+      message: "Order placed",
       order: mapOrderRow(newOrder),
     });
   } catch (error) {
@@ -126,138 +235,11 @@ const placeOrder = async (req, res) => {
   }
 };
 
-// place order using stripe
-const placeOrderStripe = async (req, res) => {
-  try {
-    if (!stripe) {
-      return res.json({
-        success: false,
-        message:
-          "Stripe is not configured on the server. Please set STRIPE_SECRET_KEY in backend/.env and restart the backend.",
-      });
-    }
-
-    const supabase = assertSupabase();
-    const { userId, items, amount, address, couponCode, discountAmount } =
-      req.body;
-    const { origin } = req.headers;
-
-    const { data: newOrder, error: insertErr } = await supabase
-      .from("orders")
-      .insert({
-        user_id: userId,
-        items,
-        amount: Number(amount),
-        address,
-        status: "Order Placed",
-        payment_method: "Stripe",
-        payment: false,
-        date: Date.now(),
-        coupon_code: couponCode || null,
-        discount_amount: Number(discountAmount || 0),
-      })
-      .select("*")
-      .single();
-
-    if (insertErr) throw insertErr;
-
-    const { shippingFee, freeShippingThreshold } = await getShippingConfig(supabase);
-    const itemsSubtotal = (items || []).reduce(
-      (sum, it) => sum + Number(it.price || 0) * Number(it.quantity || 1),
-      0
-    );
-    const appliedDelivery =
-      itemsSubtotal >= freeShippingThreshold ? 0 : shippingFee;
-
-    const line_items = items.map((item) => ({
-      price_data: {
-        currency,
-        product_data: {
-          name: item.name,
-        },
-        unit_amount: Math.round(Number(item.price) * 100),
-      },
-      quantity: item.quantity,
-    }));
-
-    if (appliedDelivery > 0) {
-      line_items.push({
-        price_data: {
-          currency,
-          product_data: {
-            name: "Delivery Charges",
-          },
-          unit_amount: Math.round(appliedDelivery * 100),
-        },
-        quantity: 1,
-      });
-    }
-
-    const session = await stripe.checkout.sessions.create({
-      success_url: `${origin}/verify?success=true&orderId=${newOrder.id}`,
-      cancel_url: `${origin}/verify?success=false&orderId=${newOrder.id}`,
-      line_items,
-      mode: "payment",
-    });
-
-    res.json({ success: true, session_url: session.url });
-  } catch (error) {
-    console.log(error);
-    res.json({ success: false, message: error.message });
-  }
-};
-
-// Verify Stripe payment on callback
-const verifyStripe = async (req, res) => {
-  try {
-    const supabase = assertSupabase();
-    const { orderId, success, userId } = req.body;
-
-    if (success === "true" || success === true) {
-      const { data: orderData, error: orderErr } = await supabase
-        .from("orders")
-        .update({ payment: true })
-        .eq("id", orderId)
-        .select("items, amount, address")
-        .single();
-      if (orderErr) throw orderErr;
-
-      const [stockChanged, cartResult] = await Promise.all([
-        adjustProductStock(supabase, orderData?.items, -1),
-        supabase.from("users").update({ cart_data: {} }).eq("id", userId),
-      ]);
-      if (cartResult.error) throw cartResult.error;
-
-      emitStoreEvent("orders_changed", { action: "verifyStripe", id: orderId });
-      if (stockChanged) emitStoreEvent("products_changed", { action: "stock" });
-
-      const customerName =
-        `${orderData?.address?.firstName || ""} ${orderData?.address?.lastName || ""}`.trim() ||
-        "Customer";
-      await pushAdminNotification(supabase, {
-        type: "new_order",
-        orderId,
-        title: `New Paid Order #${String(orderId).slice(-6).toUpperCase()}`,
-        message: `${customerName} completed Stripe payment of ₹${Number(orderData?.amount || 0).toLocaleString()}.`,
-        meta: { amount: Number(orderData?.amount || 0), paymentMethod: "Stripe" },
-      });
-
-      res.json({ success: true, message: "Payment verified" });
-    } else {
-      await supabase.from("orders").delete().eq("id", orderId);
-      emitStoreEvent("orders_changed", { action: "stripeCancelled", id: orderId });
-      res.json({ success: false, message: "Payment cancelled" });
-    }
-  } catch (error) {
-    console.log(error);
-    res.json({ success: false, message: error.message });
-  }
-};
-
-// place order using razorpay
+// Create Razorpay order (UPI / QR / Cards / Netbanking / Wallets)
 const placeOrderRazorpay = async (req, res) => {
   try {
-    if (!razorpayInstance) {
+    const rzp = getRazorpayClient();
+    if (!rzp) {
       return res.json({
         success: false,
         message:
@@ -266,68 +248,232 @@ const placeOrderRazorpay = async (req, res) => {
     }
 
     const supabase = assertSupabase();
-    const { userId, items, amount, address, couponCode, discountAmount } =
-      req.body;
+    const { userId, items, address, couponCode, preferredMethod } = req.body;
+
+    const summary = await computeVerifiedOrderSummary(supabase, {
+      items,
+      couponCode,
+    });
+    if (summary.error) {
+      return res.json({ success: false, message: summary.error });
+    }
+
+    if (summary.finalAmount < 1) {
+      return res.json({
+        success: false,
+        message: "Minimum payable amount for online payment is ₹1.",
+      });
+    }
 
     const { data: newOrder, error: insertErr } = await supabase
       .from("orders")
       .insert({
         user_id: userId,
-        items,
-        amount: Number(amount),
+        items: summary.verifiedItems,
+        amount: summary.finalAmount,
         address,
         status: "Order Placed",
         payment_method: "Razorpay",
         payment: false,
         date: Date.now(),
-        coupon_code: couponCode || null,
-        discount_amount: Number(discountAmount || 0),
+        coupon_code: summary.appliedCouponCode,
+        discount_amount: summary.verifiedDiscount,
       })
       .select("*")
       .single();
 
     if (insertErr) throw insertErr;
 
+    const customerName =
+      `${address?.firstName || ""} ${address?.lastName || ""}`.trim() ||
+      "Customer";
+
     const options = {
-      amount: Math.round(Number(amount) * 100),
-      currency: currency.toUpperCase(),
-      receipt: newOrder.id,
+      amount: Math.round(summary.finalAmount * 100), // INR paise
+      currency: "INR",
+      receipt: String(newOrder.id),
+      notes: {
+        orderId: String(newOrder.id),
+        customerName,
+        preferredMethod: String(preferredMethod || "all"),
+      },
     };
 
-    const rzpOrder = await razorpayInstance.orders.create(options);
-    res.json({ success: true, order: rzpOrder, keyId: RAZORPAY_KEY_ID });
+    try {
+      const rzpOrder = await rzp.instance.orders.create(options);
+      return res.json({
+        success: true,
+        order: rzpOrder,
+        dbOrderId: newOrder.id,
+        keyId: rzp.keyId,
+      });
+    } catch (rzpErr) {
+      await supabase.from("orders").delete().eq("id", newOrder.id);
+      throw new Error(
+        rzpErr?.error?.description ||
+          rzpErr?.message ||
+          "Unable to initialize Razorpay order."
+      );
+    }
   } catch (error) {
-    console.log(error);
+    console.error("Razorpay order creation error:", error?.message || error);
     res.json({ success: false, message: error.message });
   }
 };
 
-// Verify Razorpay payment
+// Verify Razorpay payment via HMAC-SHA256 signature + Razorpay API check
 const verifyRazorpay = async (req, res) => {
   try {
-    if (!razorpayInstance) {
+    const rzp = getRazorpayClient();
+    if (!rzp) {
       return res.json({
         success: false,
         message: "Razorpay is not configured on the server.",
       });
     }
+
     const supabase = assertSupabase();
-    const { userId, razorpay_order_id } = req.body;
-    const orderInfo = await razorpayInstance.orders.fetch(razorpay_order_id);
-    if (orderInfo.status === "paid") {
-      await supabase
-        .from("orders")
-        .update({ payment: true })
-        .eq("id", orderInfo.receipt);
-      await supabase
-        .from("users")
-        .update({ cart_data: {} })
-        .eq("id", userId);
-      return res.json({ success: true, message: "Payment Successful" });
+    const {
+      userId,
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      dbOrderId,
+    } = req.body;
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing Razorpay verification parameters.",
+      });
     }
-    res.json({ success: false, message: "Payment Failed" });
+
+    const expectedSignature = crypto
+      .createHmac("sha256", rzp.keySecret)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .digest("hex");
+
+    const sigBuf = Buffer.from(String(razorpay_signature), "hex");
+    const expectedBuf = Buffer.from(expectedSignature, "hex");
+    if (
+      sigBuf.length === 0 ||
+      sigBuf.length !== expectedBuf.length ||
+      !crypto.timingSafeEqual(sigBuf, expectedBuf)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Razorpay payment signature.",
+      });
+    }
+
+    const [rzpOrder, rzpPayment] = await Promise.all([
+      rzp.instance.orders.fetch(razorpay_order_id),
+      rzp.instance.payments.fetch(razorpay_payment_id),
+    ]);
+
+    const paidStatus =
+      rzpPayment?.status === "captured" ||
+      rzpPayment?.status === "authorized" ||
+      rzpOrder?.status === "paid";
+
+    if (!paidStatus) {
+      return res.json({
+        success: false,
+        message: `Payment not completed (status: ${rzpPayment?.status || "unknown"}).`,
+      });
+    }
+
+    const targetOrderId = rzpOrder?.receipt || dbOrderId;
+    if (!targetOrderId) {
+      return res.json({ success: false, message: "Order reference not found." });
+    }
+
+    const { data: existingOrder, error: fetchErr } = await supabase
+      .from("orders")
+      .select("*")
+      .eq("id", targetOrderId)
+      .maybeSingle();
+
+    if (fetchErr) throw fetchErr;
+    if (!existingOrder || existingOrder.user_id !== userId) {
+      return res.status(404).json({ success: false, message: "Order not found." });
+    }
+
+    const methodMap = {
+      upi: "Razorpay (UPI)",
+      card: "Razorpay (Card)",
+      netbanking: "Razorpay (Netbanking)",
+      wallet: "Razorpay (Wallet)",
+      emi: "Razorpay (EMI)",
+    };
+    const paymentLabel =
+      methodMap[String(rzpPayment?.method || "").toLowerCase()] || "Razorpay";
+
+    if (!existingOrder.payment) {
+      const { error: updateErr } = await supabase
+        .from("orders")
+        .update({
+          payment: true,
+          payment_method: paymentLabel,
+        })
+        .eq("id", targetOrderId);
+      if (updateErr) throw updateErr;
+
+      const [stockChanged, cartResult] = await Promise.all([
+        adjustProductStock(supabase, existingOrder.items, -1),
+        supabase.from("users").update({ cart_data: {} }).eq("id", userId),
+      ]);
+      if (cartResult.error) throw cartResult.error;
+
+      emitStoreEvent("orders_changed", { action: "verifyRazorpay", id: targetOrderId });
+      if (stockChanged) emitStoreEvent("products_changed", { action: "stock" });
+
+      const customerName =
+        `${existingOrder.address?.firstName || ""} ${
+          existingOrder.address?.lastName || ""
+        }`.trim() || "Customer";
+      await pushAdminNotification(supabase, {
+        type: "new_order",
+        orderId: targetOrderId,
+        title: `New Paid Order #${String(targetOrderId).slice(-6).toUpperCase()}`,
+        message: `${customerName} completed ${paymentLabel} payment of ₹${Number(
+          existingOrder.amount || 0
+        ).toLocaleString()}.`,
+        meta: {
+          amount: Number(existingOrder.amount || 0),
+          paymentMethod: paymentLabel,
+          razorpayPaymentId: razorpay_payment_id,
+        },
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "Payment verified successfully",
+      paymentMethod: paymentLabel,
+    });
   } catch (error) {
-    console.log(error);
+    console.error("Verify Razorpay error:", error?.message || error);
+    res.json({ success: false, message: error.message });
+  }
+};
+
+// Cancel unpaid draft order if user closes Razorpay modal without paying
+const cancelPendingRazorpay = async (req, res) => {
+  try {
+    const supabase = assertSupabase();
+    const { userId, dbOrderId } = req.body;
+    if (!dbOrderId) return res.json({ success: true });
+
+    await supabase
+      .from("orders")
+      .delete()
+      .eq("id", dbOrderId)
+      .eq("user_id", userId)
+      .eq("payment", false);
+
+    res.json({ success: true });
+  } catch (error) {
     res.json({ success: false, message: error.message });
   }
 };
@@ -604,10 +750,9 @@ const cancelOrder = async (req, res) => {
 
 export {
   placeOrder,
-  placeOrderStripe,
-  verifyStripe,
   placeOrderRazorpay,
   verifyRazorpay,
+  cancelPendingRazorpay,
   allOrders,
   userOrders,
   updateStatus,
