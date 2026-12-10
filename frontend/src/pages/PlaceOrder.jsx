@@ -129,7 +129,9 @@ const PlaceOrder = () => {
     currency,
   } = useContext(shopContext);
 
-  const [method, setMethod] = useState("upi");
+  const [method, setMethod] = useState("cod");
+  const [razorpayEnabled, setRazorpayEnabled] = useState(true);
+  const [paymentConfigLoaded, setPaymentConfigLoaded] = useState(false);
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [discountAmount, setDiscountAmount] = useState(0);
@@ -137,7 +139,18 @@ const PlaceOrder = () => {
 
   useEffect(() => {
     loadRazorpayCheckout();
-  }, []);
+    axios
+      .get(`${backend_url}/api/order/payment-config`)
+      .then((res) => {
+        if (res.data?.success) {
+          const enabled = Boolean(res.data.razorpayEnabled);
+          setRazorpayEnabled(enabled);
+          setMethod(enabled ? "upi" : "cod");
+        }
+      })
+      .catch(() => {})
+      .finally(() => setPaymentConfigLoaded(true));
+  }, [backend_url]);
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -603,6 +616,7 @@ const PlaceOrder = () => {
                 desc: "Scan live UPI QR code or pay via any UPI app",
                 badges: ["UPI QR Code", "GPay", "PhonePe", "Paytm"],
                 icon: QrCode,
+                online: true,
               },
               {
                 id: "card",
@@ -610,43 +624,56 @@ const PlaceOrder = () => {
                 desc: "Visa, Mastercard, RuPay, American Express",
                 badges: ["Credit Card", "Debit Card"],
                 icon: CreditCard,
+                online: true,
               },
               {
                 id: "netbanking",
                 title: "Net Banking",
                 desc: "All major Indian banks (SBI, HDFC, ICICI, Axis & more)",
                 icon: Landmark,
+                online: true,
               },
               {
                 id: "wallet",
                 title: "Wallets & Pay Later",
                 desc: "Paytm Wallet, Amazon Pay, Mobikwik & more",
                 icon: Wallet,
+                online: true,
               },
               {
                 id: "razorpay",
                 title: "All Online Methods (Razorpay)",
                 desc: "Choose UPI QR, Cards, Net Banking, or Wallets in checkout",
                 icon: Sparkles,
+                online: true,
               },
               {
                 id: "cod",
                 title: "Cash on Delivery (COD)",
                 desc: "Pay in cash when your order arrives at your doorstep",
                 icon: Banknote,
+                online: false,
               },
             ].map((opt) => {
               const Icon = opt.icon;
               const selected = method === opt.id;
+              const unavailable =
+                paymentConfigLoaded && opt.online && !razorpayEnabled;
               return (
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => setMethod(opt.id)}
-                  className={`w-full text-left p-3.5 border flex items-start gap-3 cursor-pointer transition-colors ${
-                    selected
-                      ? "bg-[#38251B] text-[#F5F0E5] border-[#AD8A50]"
-                      : "bg-[#E9DDC7]/50 text-[#211A15] border-[#C8B394] hover:border-[#694630]"
+                  disabled={unavailable}
+                  onClick={() => {
+                    if (unavailable) return;
+                    setMethod(opt.id);
+                  }}
+                  className={`w-full text-left p-3.5 border flex items-start gap-3 transition-colors ${
+                    unavailable
+                      ? "bg-[#E9DDC7]/30 text-[#896447] border-[#C8B394]/60 opacity-65 cursor-not-allowed"
+                      : selected
+                      ? "bg-[#38251B] text-[#F5F0E5] border-[#AD8A50] cursor-pointer"
+                      : "bg-[#E9DDC7]/50 text-[#211A15] border-[#C8B394] hover:border-[#694630] cursor-pointer"
                   }`}
                 >
                   <span
@@ -672,7 +699,9 @@ const PlaceOrder = () => {
                         selected ? "text-[#C8B394]" : "text-[#694630]"
                       }`}
                     >
-                      {opt.desc}
+                      {unavailable
+                        ? "Online payment gateway pending activation — please use Cash on Delivery."
+                        : opt.desc}
                     </p>
                     {Array.isArray(opt.badges) && (
                       <div className="flex flex-wrap gap-1.5 mt-2">

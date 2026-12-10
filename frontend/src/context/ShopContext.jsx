@@ -33,7 +33,8 @@ const readValidStoredToken = () => {
     const parts = stored.split(".");
     if (parts.length !== 3) return "";
     const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
-    if (!payload?.id || !UUID_REGEX.test(String(payload.id))) {
+    const expired = payload?.exp && Number(payload.exp) * 1000 <= Date.now();
+    if (!payload?.id || !UUID_REGEX.test(String(payload.id)) || expired) {
       localStorage.removeItem("token");
       return "";
     }
@@ -157,6 +158,19 @@ const ShopContextProvider = (props) => {
     String(data?.message || error?.response?.data?.message || "").includes(
       "invalid input syntax for type uuid"
     );
+
+  useEffect(() => {
+    const id = axios.interceptors.response.use(
+      (res) => res,
+      (error) => {
+        if (error?.response?.status === 401 && token) {
+          clearStaleSession();
+        }
+        return Promise.reject(error);
+      }
+    );
+    return () => axios.interceptors.response.eject(id);
+  }, [token, clearStaleSession]);
 
   const getUserCart = useCallback(
     async (activeToken) => {

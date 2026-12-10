@@ -86,7 +86,9 @@ const Orders = () => {
         setOrderData(ordersWithItems);
       }
     } catch (error) {
-      toast.error(error.message);
+      if (error?.response?.status !== 401) {
+        toast.error(error.message);
+      }
     }
   };
 

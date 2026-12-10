@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import axios from "axios";
-import { ToastContainer } from "react-toastify";
+import { toast, ToastContainer } from "react-toastify";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import Login from "./components/Login";
@@ -29,16 +29,56 @@ const AdminFallback = () => (
   </div>
 );
 
+const readValidAdminToken = () => {
+  const stored = localStorage.getItem("token") || "";
+  if (!stored) return "";
+  try {
+    const parts = stored.split(".");
+    if (parts.length !== 3) return "";
+    const payload = JSON.parse(
+      atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"))
+    );
+    const expired = payload?.exp && Number(payload.exp) * 1000 <= Date.now();
+    if (payload?.role !== "admin" || expired) {
+      localStorage.removeItem("token");
+      return "";
+    }
+    return stored;
+  } catch {
+    localStorage.removeItem("token");
+    return "";
+  }
+};
+
 const App = () => {
-  const [token, setToken] = useState(
-    localStorage.getItem("token") ? localStorage.getItem("token") : ""
-  );
+  const [token, setToken] = useState(readValidAdminToken);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
 
   useEffect(() => {
-    localStorage.setItem("token", token);
+    if (token) {
+      localStorage.setItem("token", token);
+    } else {
+      localStorage.removeItem("token");
+    }
+  }, [token]);
+
+  useEffect(() => {
+    const id = axios.interceptors.response.use(
+      (res) => res,
+      (error) => {
+        if (error?.response?.status === 401 && token) {
+          localStorage.removeItem("token");
+          setToken("");
+          toast.info("Admin session expired. Please sign in again.", {
+            toastId: "admin-session-expired",
+          });
+        }
+        return Promise.reject(error);
+      }
+    );
+    return () => axios.interceptors.response.eject(id);
   }, [token]);
 
   const fetchBadges = useCallback(async () => {

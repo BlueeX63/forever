@@ -33,6 +33,15 @@ const getRazorpayClient = () => {
   };
 };
 
+// Public payment configuration status (safe booleans only, no secrets)
+const getPaymentConfig = (req, res) => {
+  res.json({
+    success: true,
+    razorpayEnabled: Boolean(getRazorpayClient()),
+    codEnabled: true,
+  });
+};
+
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -749,6 +758,7 @@ const cancelOrder = async (req, res) => {
 };
 
 export {
+  getPaymentConfig,
   placeOrder,
   placeOrderRazorpay,
   verifyRazorpay,

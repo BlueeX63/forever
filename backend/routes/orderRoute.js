@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  getPaymentConfig,
   allOrders,
   placeOrder,
   placeOrderRazorpay,
@@ -22,6 +23,7 @@ orderRouter.post("/status", adminAuth, updateStatus);
 orderRouter.post("/return-status", adminAuth, updateReturnStatus);
 
 // payment features (COD + Razorpay UPI/QR/Cards/Netbanking/Wallets)
+orderRouter.get("/payment-config", getPaymentConfig);
 orderRouter.post("/place", userAuth, placeOrder);
 orderRouter.post("/razorpay", userAuth, placeOrderRazorpay);
 orderRouter.post("/verifyRazorpay", userAuth, verifyRazorpay);
